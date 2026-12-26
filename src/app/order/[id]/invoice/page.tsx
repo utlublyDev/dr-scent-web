@@ -71,10 +71,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <article className="ds-invoice" dir={ar ? "rtl" : "ltr"}>
         <header className="ds-invoice-head">
           <div>
-            <div className="ds-logo">
-              DR <span>SCENT</span>
-              <small>BREATHE OF JOY</small>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="ds-invoice-logo"
+              src="/brand/dr-scent-logo-ink.svg"
+              alt="Dr. Scent — Breeze of Joy"
+              width={150}
+              height={137}
+            />
             <p className="ds-invoice-seller">
               {SELLER.name}
               <br />

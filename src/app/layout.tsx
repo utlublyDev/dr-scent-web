@@ -137,9 +137,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
           <header>
             <div className="ds-wrap ds-header-in">
-              <Link href="/" className="ds-logo" aria-label="Dr. Scent">
-                DR <span>SCENT</span>
-                <small>PARIS · DUBAI · RIYADH</small>
+              <Link href="/" className="ds-logo ds-logo-mark" aria-label="Dr. Scent — Breeze of Joy">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/dr-scent-logo.svg" alt="Dr. Scent" width={140} height={128} />
               </Link>
 
               <HeaderNav items={navItems} />
@@ -196,9 +196,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <footer>
             <div className="ds-wrap ds-footer-grid">
               <div>
-                <div className="ds-logo">
-                  DR <span>SCENT</span>
-                  <small>{t("footer.tagline")}</small>
+                <div className="ds-logo ds-logo-mark ds-logo-foot">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/dr-scent-logo.svg" alt="Dr. Scent — Breeze of Joy" width={168} height={153} />
                 </div>
                 <p className="ds-footer-markets">{t("footer.markets")}</p>
                 <div className="ds-tech-strip">

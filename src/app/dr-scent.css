@@ -3919,3 +3919,36 @@ body > footer li a:hover {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ------------------------------ brand lockup -------------------------------
+   The real Dr. Scent artwork (script wordmark + leaf sprig + "Breeze of Joy"), 692x631, white on
+   transparent — drawn for dark backgrounds, with an ink variant for the white invoice.
+-------------------------------------------------------------------------- */
+.ds-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  letter-spacing: 0;
+}
+
+.ds-logo-mark img {
+  block-size: 54px;
+  inline-size: auto;
+  display: block;
+}
+
+.ds-logo-foot img {
+  block-size: 76px;
+}
+
+@media (max-width: 720px) {
+  .ds-logo-mark img {
+    block-size: 42px;
+  }
+}
+
+.ds-invoice-logo {
+  block-size: 84px;
+  inline-size: auto;
+  display: block;
+}
