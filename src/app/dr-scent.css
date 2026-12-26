@@ -2909,3 +2909,177 @@ footer li a:hover {
   border-radius: 10px;
   background: #e9e7e2;
 }
+
+
+/* --------------------------------- cart page -------------------------------
+   The cart is where a premium store either feels considered or feels like a form.
+   Rules here: one sticky summary that never leaves the viewport, delivery promise at the
+   top of the list, and every control at 48px.
+-------------------------------------------------------------------------- */
+.ds-cart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-block: 34px 18px;
+}
+
+.ds-cart-head h1 {
+  font-size: clamp(27px, 4vw, 38px);
+  font-weight: 800;
+  margin-block: 4px 6px;
+}
+
+.ds-cart-empty {
+  margin-block: 64px 96px;
+}
+
+.ds-ship-block-lg {
+  margin-block-end: 14px;
+  padding: 14px 16px;
+}
+
+.ds-cart-lines {
+  margin-block-start: 0;
+}
+
+/* the line itself: artwork, copy, price — three columns that collapse cleanly */
+.ds-line {
+  align-items: stretch;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.ds-line:hover {
+  border-color: rgba(201, 162, 39, 0.4);
+}
+
+.ds-line.ds-busy {
+  opacity: 0.55;
+}
+
+.ds-line-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ds-line-main h3 a:hover {
+  color: var(--gold-l);
+}
+
+.ds-line-main .ds-badge {
+  align-self: flex-start;
+  margin-block-end: 6px;
+}
+
+.ds-line-controls .ds-mini-qty button:hover {
+  color: var(--gold-l);
+}
+
+.ds-cart-assurance {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  display: grid;
+  gap: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 18px;
+  background: rgba(23, 23, 31, 0.6);
+}
+
+.ds-cart-assurance li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ds-checkout-form {
+  margin-block-start: 4px;
+}
+
+.ds-place-order {
+  margin-block-start: 18px;
+  height: 56px;
+  font-size: 15px;
+}
+
+.ds-pay-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block-start: 12px;
+}
+
+.ds-pay-row span {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 999px) {
+  .ds-summary-card {
+    position: static;
+  }
+
+  .ds-cart-layout {
+    padding-block-end: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ds-line {
+    grid-template-columns: 72px 1fr;
+    grid-template-areas: "art main" "price price";
+    row-gap: 10px;
+  }
+
+  .ds-line-art {
+    grid-area: art;
+    width: 72px;
+    height: 84px;
+  }
+
+  .ds-line-main {
+    grid-area: main;
+  }
+
+  .ds-line-price {
+    grid-area: price;
+    text-align: start;
+    padding-block-start: 6px;
+    border-block-start: 1px solid var(--border);
+    width: 100%;
+  }
+
+  .ds-line-price small {
+    display: inline;
+    margin-inline-start: 8px;
+  }
+}
+
+
+/* two-up cross-sell rail (four cards were crushed inside the 1.35fr cart column) */
+.ds-grid.ds-cols2 {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+  .ds-grid.ds-cols2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ds-cart-cross {
+  margin-block-start: 28px;
+}
+
+.ds-cart-cross .ds-card-art {
+  block-size: 190px;
+}

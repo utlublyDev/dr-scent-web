@@ -1,160 +1,277 @@
 import Link from "next/link"
-
-// Next 16 (cacheComponents): this route reads live commerce data and must not be prerendered.
-export const instant = false
-import { getCart, checkout, updateLineItem, removeLineItem } from "@/lib/cart"
+import { checkout, getCart } from "@/lib/cart"
 import { getActiveRegion } from "@/lib/region"
-import { ProductMedia } from "@/components/ProductMedia"
+import { getLocale, translator } from "@/lib/i18n"
+import { getCategories, listProducts, getGlobalReviews } from "@/lib/catalog"
+import { getWishlist } from "@/lib/wishlist"
+import { ProductCard } from "@/components/ProductCard"
+import { artFor } from "@/components/ProductStage"
+import { CartLines } from "@/components/CartLines"
+import type { DrawerLine } from "@/components/CartDrawer"
+
+// live commerce data — never prerender this route (Next 16 cacheComponents)
+export const instant = false
+
+const FREE_OVER: Record<string, number> = { aed: 250, sar: 250, qar: 250, kwd: 20, bhd: 25, omr: 25 }
 
 export default async function CartPage() {
-  const cart = await getCart()
-  const region = await getActiveRegion()
-  const shipCountry = region.countries?.[0]?.iso_2?.toUpperCase() ?? "AE"
+  const [locale, cart, region, wishlist] = await Promise.all([
+    getLocale(),
+    getCart(),
+    getActiveRegion(),
+    getWishlist(),
+  ])
+  const t = translator(locale)
+  const currency = cart?.currency_code ?? region.currency_code ?? "aed"
+
+  const money = (n: number) =>
+    new Intl.NumberFormat("en-AE", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+      maximumFractionDigits: n % 1 === 0 ? 0 : 2,
+    }).format(n)
 
   if (!cart || !cart.items?.length) {
     return (
-      <div className="py-24 text-center">
-        <h1 className="display text-3xl">Your cart is empty</h1>
-        <p className="mt-3 text-sm text-[var(--color-muted)]">
-          Stock is held per location, so availability is checked the moment you add something.
-        </p>
-        <Link
-          href="/shop"
-          className="mt-8 inline-block border border-[var(--color-gold)] px-6 py-3 text-xs tracking-[0.18em] uppercase text-[var(--color-gold)] hover:bg-[var(--color-gold)] hover:text-[var(--color-ink)]"
-        >
-          Browse the collection
-        </Link>
+      <div className="ds-wrap">
+        <div className="ds-empty ds-empty-wide ds-cart-empty" data-reveal-single="">
+          <div className="ds-big" aria-hidden="true">
+            ✧
+          </div>
+          <h4>{t("cart.empty")}</h4>
+          <p>{t("drawer.emptySub")}</p>
+          <Link className="ds-btn ds-btn-gold" href="/shop">
+            {t("drawer.browse")}
+          </Link>
+        </div>
       </div>
     )
   }
 
-  const currency = cart.currency_code ?? "aed"
-  const subtotal = cart.item_subtotal ?? cart.subtotal ?? 0
+  const lines: DrawerLine[] = cart.items.map((item) => {
+    const handle = item.product_handle ?? item.product?.handle ?? ""
+    const art = artFor(handle)
+    const unit = item.unit_price ?? 0
+    return {
+      id: item.id,
+      handle,
+      title: item.product_title ?? item.title ?? "",
+      variant: item.variant_title ?? item.variant?.title ?? null,
+      qty: item.quantity ?? 1,
+      unitPrice: unit,
+      lineTotal: unit * (item.quantity ?? 1),
+      art: art.art,
+      photo: art.photo,
+      thumb: art.thumb ?? item.thumbnail ?? null,
+      subscription: (item as { metadata?: { subscription?: string } }).metadata?.subscription ?? null,
+    }
+  })
+
+  const units = lines.reduce((s, l) => s + l.qty, 0)
+  const subtotal = cart.item_subtotal ?? cart.subtotal ?? lines.reduce((s, l) => s + l.lineTotal, 0)
+  const threshold = FREE_OVER[currency.toLowerCase()] ?? 250
+  const remaining = Math.max(0, threshold - subtotal)
+  const pct = Math.min(100, Math.round((subtotal / threshold) * 100))
+  const country = (region.countries?.[0]?.iso_2 ?? "ae").toLowerCase()
+
+  // Real cross-sell: the aroma oils that top up the diffusers already in the basket.
+  const [categories, crossRatings, catalogue] = await Promise.all([
+    getCategories(),
+    getGlobalReviews(),
+    listProducts(region.id, { limit: 8 }),
+  ])
+  const inCart = new Set(lines.map((l) => l.handle))
+  const oilCategory = categories.find((c) => c.handle.includes("oil"))
+  const crossSell = (
+    oilCategory ? catalogue.filter((p) => p.handle.includes(oilCategory.handle.split("-")[0])) : catalogue
+  )
+    .filter((p) => !inCart.has(p.handle))
+    .slice(0, 4)
+  const savedHandles = new Set(wishlist)
 
   return (
-    <div className="py-14">
-      <h1 className="display text-3xl">Cart</h1>
-      <p className="eyebrow mt-2">
-        {cart.items.length} line item{cart.items.length > 1 ? "s" : ""} · {currency.toUpperCase()}
-      </p>
+    <div className="ds-wrap">
+      <div className="ds-cart-head">
+        <div>
+          <p className="ds-eyebrow">{t("nav.cart")}</p>
+          <h1>{t("cart.title")}</h1>
+          <p className="ds-muted">
+            {lines.length} {lines.length === 1 ? t("cart.lineOne") : t("cart.lines")} · {units}{" "}
+            {units === 1 ? t("cart.unitOne") : t("cart.units")} · {currency.toUpperCase()}
+          </p>
+        </div>
+        <Link className="ds-link-btn" href="/shop">
+          <span aria-hidden="true">←</span> {t("cart.continue")}
+        </Link>
+      </div>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[1.35fr_0.65fr]">
-        <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-          {cart.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-5 py-5">
-              <ProductMedia src={(item as { thumbnail?: string | null }).thumbnail} alt={item.product_title ?? item.title ?? "Product"} className="h-20 w-20 shrink-0" sizes="80px" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{item.product_title ?? item.title}</p>
-                <p className="mt-1 text-xs text-[var(--color-muted)]">
-                  {item.variant_title ?? item.variant?.title ?? ""}
-                </p>
-                <div className="mt-3 flex items-center gap-4">
-                  <form
-                    action={async (fd: FormData) => {
-                      "use server"
-                      const q = Number(fd.get("quantity") ?? 1)
-                      await updateLineItem(item.id, q)
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <input
-                      name="quantity"
-                      type="number"
-                      min={0}
-                      defaultValue={item.quantity}
-                      className="w-16 border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-1 text-sm"
-                    />
-                    <button className="text-xs uppercase tracking-[0.14em] text-[var(--color-muted)] hover:text-[var(--color-text)]">
-                      Update
-                    </button>
-                  </form>
-                  <form
-                    action={async () => {
-                      "use server"
-                      await removeLineItem(item.id)
-                    }}
-                  >
-                    <button className="text-xs uppercase tracking-[0.14em] text-[var(--color-muted)] hover:text-[var(--color-gold)]">
-                      Remove
-                    </button>
-                  </form>
+      <div className="ds-cart-layout">
+        <div>
+          <div className="ds-ship-block ds-ship-block-lg">
+            <div className="ds-ship-copy">
+              {remaining > 0 ? (
+                <span>
+                  <b>{money(remaining)}</b> {t("drawer.freeFrom")}
+                </span>
+              ) : (
+                <span className="ds-ship-earned">✓ {t("drawer.freeEarned")}</span>
+              )}
+            </div>
+            <div className="ds-ship-progress">
+              <i style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+
+          <CartLines
+            lines={lines}
+            currency={currency}
+            copy={{
+              qty: t("qty.label"),
+              remove: t("drawer.remove"),
+              each: locale === "ar" ? "للوحدة" : "each",
+              subscribe: t("pdp.buySave"),
+            }}
+          />
+
+          <ul className="ds-cart-assurance">
+            <li>
+              <span className="ds-tick" aria-hidden="true">
+                ✓
+              </span>
+              {locale === "ar"
+                ? `توصيل مجاني للطلبات فوق ${money(threshold)}`
+                : `Free delivery over ${money(threshold)}`}
+            </li>
+            <li>
+              <span className="ds-tick" aria-hidden="true">
+                ✓
+              </span>
+              {locale === "ar" ? "استلام من متجر دبي مول اليوم" : "Click & collect today at Dubai Mall"}
+            </li>
+            <li>
+              <span className="ds-tick" aria-hidden="true">
+                ✓
+              </span>
+              {locale === "ar" ? "الدفع بالتقسيط عبر تابي وتمارا" : "Pay in 4 with Tabby · Tamara"}
+            </li>
+          </ul>
+
+          {crossSell.length > 0 && (
+            <section className="ds-cart-cross" aria-labelledby="cross-head">
+              <div className="ds-sec-head" style={{ marginBlockEnd: 14 }}>
+                <div>
+                  <p className="ds-eyebrow">{locale === "ar" ? "أكمل التجربة" : "Complete the ritual"}</p>
+                  <h2 id="cross-head" style={{ fontSize: 22 }}>
+                    {locale === "ar" ? "يُشترى معه عادةً" : "Often bought with this"}
+                  </h2>
                 </div>
               </div>
-              <p className="text-sm text-[var(--color-gold)]">
-                {new Intl.NumberFormat("en-AE", { style: "currency", currency: currency.toUpperCase() }).format(
-                  (item.unit_price ?? 0) * (item.quantity ?? 0)
-                )}
-              </p>
-            </li>
-          ))}
-        </ul>
+              <div className="ds-grid ds-cols2 ds-grid-cards" data-reveal-group="">
+                {crossSell.map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    currency={currency}
+                    rating={crossRatings.by_product?.[p.id]}
+                    saved={savedHandles.has(p.handle)}
+                    t={t}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
 
-        <aside className="h-fit border border-[var(--color-line)] bg-[var(--color-surface)] p-7">
-          <h2 className="eyebrow">Checkout</h2>
-          <div className="mt-4 flex justify-between text-sm">
-            <span className="text-[var(--color-muted)]">Subtotal</span>
+        <aside className="ds-summary-card">
+          <h2>{t("cart.summary")}</h2>
+
+          <div className="ds-summary-row">
             <span>
-              {new Intl.NumberFormat("en-AE", { style: "currency", currency: currency.toUpperCase() }).format(subtotal)}
+              {t("drawer.subtotal")} · {units} {units === 1 ? t("cart.unitOne") : t("cart.units")}
+            </span>
+            <b>{money(subtotal)}</b>
+          </div>
+          <div className="ds-summary-row">
+            <span>{locale === "ar" ? "التوصيل" : "Delivery"}</span>
+            <span className={remaining > 0 ? "" : "ds-save"}>
+              {remaining > 0
+                ? locale === "ar"
+                  ? "يُحسب عند الدفع"
+                  : "Calculated at checkout"
+                : locale === "ar"
+                  ? "مجاني"
+                  : "Free"}
             </span>
           </div>
-          <p className="mt-2 text-xs text-[var(--color-muted)]">
-            Shipping and tax are calculated against this market's service zone when you continue.
-          </p>
+          <div className="ds-summary-row ds-total">
+            <span>{locale === "ar" ? "المجموع" : "Total"}</span>
+            <b>{money(subtotal)}</b>
+          </div>
 
-          <form action={checkout} className="mt-6 space-y-3">
-            <Field name="email" label="Email" defaultValue="demo@dr-scent.test" type="email" />
-            <div className="grid grid-cols-2 gap-3">
-              <Field name="first_name" label="First name" defaultValue="Demo" />
-              <Field name="last_name" label="Last name" defaultValue="Buyer" />
-            </div>
-            <Field name="address_1" label="Address" defaultValue="Dubai Mall, Fashion Avenue" />
-            <div className="grid grid-cols-2 gap-3">
-              <Field name="city" label="City" defaultValue="Dubai" />
-              <Field name="country_code" label="Country (ISO2)" defaultValue={shipCountry.toLowerCase()} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field name="postal_code" label="Postal code" defaultValue="00000" />
-              <Field name="phone" label="Phone" defaultValue="+971500000000" />
-            </div>
-            <button
-              type="submit"
-              className="mt-2 w-full border border-[var(--color-gold)] px-6 py-3.5 text-xs tracking-[0.18em] uppercase text-[var(--color-gold)] transition hover:bg-[var(--color-gold)] hover:text-[var(--color-ink)]"
-            >
-              Place order
-            </button>
-            <p className="text-[11px] leading-relaxed text-[var(--color-muted)]">
-              Demo checkout: system payment provider. Stock is reserved on order and consumed at
-              fulfilment, exactly as the backend ledger expects.
+          <form action={checkout} className="ds-checkout-form">
+            <p className="ds-opt-label" style={{ marginBlock: "14px 0" }}>
+              {locale === "ar" ? "بيانات التوصيل" : "Delivery details"}
             </p>
+
+            <label className="ds-field">
+              <span>{t("cart.email")}</span>
+              <input className="ds-input" name="email" type="email" required defaultValue="demo@dr-scent.test" />
+            </label>
+
+            <div className="ds-field-2">
+              <label className="ds-field">
+                <span>{t("cart.first")}</span>
+                <input className="ds-input" name="first_name" required defaultValue="Demo" />
+              </label>
+              <label className="ds-field">
+                <span>{t("cart.last")}</span>
+                <input className="ds-input" name="last_name" required defaultValue="Buyer" />
+              </label>
+            </div>
+
+            <label className="ds-field">
+              <span>{t("cart.address")}</span>
+              <input className="ds-input" name="address_1" required defaultValue="Dubai Mall, Fashion Avenue" />
+            </label>
+
+            <div className="ds-field-2">
+              <label className="ds-field">
+                <span>{t("cart.city")}</span>
+                <input className="ds-input" name="city" required defaultValue="Dubai" />
+              </label>
+              <label className="ds-field">
+                <span>{t("cart.postal")}</span>
+                <input className="ds-input" name="postal_code" defaultValue="00000" />
+              </label>
+            </div>
+
+            <div className="ds-field-2">
+              <label className="ds-field">
+                <span>{t("cart.phone")}</span>
+                <input className="ds-input" name="phone" defaultValue="+971500000000" />
+              </label>
+              <label className="ds-field">
+                <span>{t("cart.country")}</span>
+                <input className="ds-input" name="country_code" required defaultValue={country} maxLength={2} />
+              </label>
+            </div>
+
+            <button className="ds-btn ds-btn-gold ds-btn-block ds-place-order" type="submit">
+              {t("cart.place")} · {money(subtotal)}
+            </button>
+
+            <p className="ds-fineprint">{t("cart.demoNote")}</p>
+
+            <div className="ds-pay-row" aria-label="Payment methods">
+              <span>Tabby</span>
+              <span>Tamara</span>
+              <span>Visa</span>
+              <span>Mastercard</span>
+              <span>COD</span>
+            </div>
           </form>
         </aside>
       </div>
     </div>
-  )
-}
-
-function Field({
-  name,
-  label,
-  defaultValue,
-  type = "text",
-}: {
-  name: string
-  label: string
-  defaultValue?: string
-  type?: string
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] uppercase tracking-[0.16em] text-[var(--color-muted)]">
-        {label}
-      </span>
-      <input
-        name={name}
-        type={type}
-        defaultValue={defaultValue}
-        className="w-full border border-[var(--color-line)] bg-[var(--color-ink)] px-3 py-2 text-sm outline-none focus:border-[var(--color-gold)]"
-      />
-    </label>
   )
 }

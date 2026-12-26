@@ -7,7 +7,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/address-mini-fabric-spray-100-ml.webp"
  },
  "address-aroma-oil-10ml-portable-car-diffuser-oil": {
   "art": "/products/address-aroma-oil-10ml-portable-car-diffuser-oil.webp",
@@ -17,7 +18,8 @@
    230
   ],
   "w": 218,
-  "h": 450
+  "h": 450,
+  "thumb": "/products/thumbs/address-aroma-oil-10ml-portable-car-diffuser-oil.webp"
  },
  "address-humidifier-oil": {
   "art": "/products/address-humidifier-oil.webp",
@@ -27,7 +29,8 @@
    228
   ],
   "w": 722,
-  "h": 896
+  "h": 896,
+  "thumb": "/products/thumbs/address-humidifier-oil.webp"
  },
  "amber-mini-fabric-spray-100-ml": {
   "art": "/products/amber-mini-fabric-spray-100-ml.webp",
@@ -37,7 +40,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/amber-mini-fabric-spray-100-ml.webp"
  },
  "angel-aroma-oil": {
   "art": "/products/angel-aroma-oil.webp",
@@ -47,7 +51,8 @@
    230
   ],
   "w": 786,
-  "h": 852
+  "h": 852,
+  "thumb": "/products/thumbs/angel-aroma-oil.webp"
  },
  "automatic-plug-in-aroma-diffuser": {
   "art": "/products/automatic-plug-in-aroma-diffuser.webp",
@@ -57,7 +62,8 @@
    230
   ],
   "w": 483,
-  "h": 575
+  "h": 575,
+  "thumb": "/products/thumbs/automatic-plug-in-aroma-diffuser.webp"
  },
  "autumn-aroma-oil-170-ml": {
   "art": "/products/autumn-aroma-oil-170-ml.webp",
@@ -67,7 +73,8 @@
    229
   ],
   "w": 735,
-  "h": 815
+  "h": 815,
+  "thumb": "/products/thumbs/autumn-aroma-oil-170-ml.webp"
  },
  "beauty-mini-fabric-spray-100-ml": {
   "art": "/products/beauty-mini-fabric-spray-100-ml.webp",
@@ -77,7 +84,8 @@
    220
   ],
   "w": 171,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/beauty-mini-fabric-spray-100-ml.webp"
  },
  "berry-breeze": {
   "art": "/products/berry-breeze.webp",
@@ -87,7 +95,8 @@
    230
   ],
   "w": 257,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/berry-breeze.webp"
  },
  "black-orchid-mini-fabric-spray-100-ml": {
   "art": "/products/black-orchid-mini-fabric-spray-100-ml.webp",
@@ -97,7 +106,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/black-orchid-mini-fabric-spray-100-ml.webp"
  },
  "blast-aerosol-car": {
   "art": "/products/blast-aerosol-car.webp",
@@ -107,7 +117,8 @@
    230
   ],
   "w": 232,
-  "h": 624
+  "h": 624,
+  "thumb": "/products/thumbs/blast-aerosol-car.webp"
  },
  "blast-aerosol-smoke": {
   "art": "/products/blast-aerosol-smoke.webp",
@@ -117,7 +128,8 @@
    230
   ],
   "w": 223,
-  "h": 433
+  "h": 433,
+  "thumb": "/products/thumbs/blast-aerosol-smoke.webp"
  },
  "blast-aerosol-toilet": {
   "art": "/products/blast-aerosol-toilet.webp",
@@ -127,7 +139,8 @@
    230
   ],
   "w": 229,
-  "h": 615
+  "h": 615,
+  "thumb": "/products/thumbs/blast-aerosol-toilet.webp"
  },
  "brown-sugar-mini-fabric-spray-100-ml": {
   "art": "/products/brown-sugar-mini-fabric-spray-100-ml.webp",
@@ -137,7 +150,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/brown-sugar-mini-fabric-spray-100-ml.webp"
  },
  "brown-sugar-aroma-oil-10ml-portable-car-diffuser-oil": {
   "art": "/products/brown-sugar-aroma-oil-10ml-portable-car-diffuser-oil.webp",
@@ -147,7 +161,8 @@
    230
   ],
   "w": 218,
-  "h": 450
+  "h": 450,
+  "thumb": "/products/thumbs/brown-sugar-aroma-oil-10ml-portable-car-diffuser-oil.webp"
  },
  "bubble-gum": {
   "art": "/products/bubble-gum.webp",
@@ -157,7 +172,8 @@
    229
   ],
   "w": 258,
-  "h": 654
+  "h": 654,
+  "thumb": "/products/thumbs/bubble-gum.webp"
  },
  "christmas-ceramic-fragrance-gift-set": {
   "art": "/products/christmas-ceramic-fragrance-gift-set.webp",
@@ -167,12 +183,14 @@
    232
   ],
   "w": 975,
-  "h": 703
+  "h": 703,
+  "thumb": "/products/thumbs/christmas-ceramic-fragrance-gift-set.webp"
  },
  "classic-medium-diffuser-bundle": {
   "art": null,
   "photo": "/products/classic-medium-diffuser-bundle-raw.webp",
-  "reason": "not flat / unsuited (flatness=27.1, subject=71%)"
+  "reason": "not flat / unsuited (flatness=27.1, subject=71%)",
+  "thumb": "/products/thumbs/classic-medium-diffuser-bundle.webp"
  },
  "crystal-mini-fabric-spray-100-ml": {
   "art": "/products/crystal-mini-fabric-spray-100-ml.webp",
@@ -182,7 +200,8 @@
    220
   ],
   "w": 175,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/crystal-mini-fabric-spray-100-ml.webp"
  },
  "delight-aroma-oil-premium-diffuser-oil": {
   "art": "/products/delight-aroma-oil-premium-diffuser-oil.webp",
@@ -192,7 +211,8 @@
    230
   ],
   "w": 708,
-  "h": 744
+  "h": 744,
+  "thumb": "/products/thumbs/delight-aroma-oil-premium-diffuser-oil.webp"
  },
  "dr-24-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/dr-24-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -202,7 +222,8 @@
    229
   ],
   "w": 872,
-  "h": 731
+  "h": 731,
+  "thumb": "/products/thumbs/dr-24-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "dr-24-humidifier-oil": {
   "art": "/products/dr-24-humidifier-oil.webp",
@@ -212,7 +233,8 @@
    228
   ],
   "w": 721,
-  "h": 892
+  "h": 892,
+  "thumb": "/products/thumbs/dr-24-humidifier-oil.webp"
  },
  "elegant-aroma-oil-diffuser-machine": {
   "art": "/products/elegant-aroma-oil-diffuser-machine.webp",
@@ -222,7 +244,8 @@
    229
   ],
   "w": 504,
-  "h": 655
+  "h": 655,
+  "thumb": "/products/thumbs/elegant-aroma-oil-diffuser-machine.webp"
  },
  "elixir-aroma-oil-10ml-portable-car-diffuser-oil": {
   "art": "/products/elixir-aroma-oil-10ml-portable-car-diffuser-oil.webp",
@@ -232,7 +255,8 @@
    230
   ],
   "w": 220,
-  "h": 450
+  "h": 450,
+  "thumb": "/products/thumbs/elixir-aroma-oil-10ml-portable-car-diffuser-oil.webp"
  },
  "enjoy-mini-fabric-spray-100-ml": {
   "art": "/products/enjoy-mini-fabric-spray-100-ml.webp",
@@ -242,7 +266,8 @@
    220
   ],
   "w": 171,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/enjoy-mini-fabric-spray-100-ml.webp"
  },
  "event-portable-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/event-portable-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -252,12 +277,14 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/event-portable-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "fabric-spray-offer-buy-any-4-get-1-free": {
   "art": null,
   "photo": "/products/fabric-spray-offer-buy-any-4-get-1-free-raw.webp",
-  "reason": "not flat / unsuited (flatness=52.3, subject=93%)"
+  "reason": "not flat / unsuited (flatness=52.3, subject=93%)",
+  "thumb": "/products/thumbs/fabric-spray-offer-buy-any-4-get-1-free.webp"
  },
  "flora-mini-fabric-spray-100-ml": {
   "art": "/products/flora-mini-fabric-spray-100-ml.webp",
@@ -267,7 +294,8 @@
    220
   ],
   "w": 170,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/flora-mini-fabric-spray-100-ml.webp"
  },
  "fly-repellent": {
   "art": "/products/fly-repellent.webp",
@@ -277,7 +305,8 @@
    230
   ],
   "w": 327,
-  "h": 799
+  "h": 799,
+  "thumb": "/products/thumbs/fly-repellent.webp"
  },
  "for-you-mini-fabric-spray-100-ml": {
   "art": "/products/for-you-mini-fabric-spray-100-ml.webp",
@@ -287,7 +316,8 @@
    220
   ],
   "w": 170,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/for-you-mini-fabric-spray-100-ml.webp"
  },
  "frankincense-aroma-oil": {
   "art": "/products/frankincense-aroma-oil.webp",
@@ -297,7 +327,8 @@
    229
   ],
   "w": 781,
-  "h": 862
+  "h": 862,
+  "thumb": "/products/thumbs/frankincense-aroma-oil.webp"
  },
  "gingerbread-aroma-oil-premium-diffuser-oil": {
   "art": "/products/gingerbread-aroma-oil-premium-diffuser-oil.webp",
@@ -307,7 +338,8 @@
    230
   ],
   "w": 715,
-  "h": 767
+  "h": 767,
+  "thumb": "/products/thumbs/gingerbread-aroma-oil-premium-diffuser-oil.webp"
  },
  "gold-mini-fabric-spray-100-ml": {
   "art": "/products/gold-mini-fabric-spray-100-ml.webp",
@@ -317,7 +349,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/gold-mini-fabric-spray-100-ml.webp"
  },
  "golden-hours-premium-diffuser-oil": {
   "art": "/products/golden-hours-premium-diffuser-oil.webp",
@@ -327,7 +360,8 @@
    228
   ],
   "w": 558,
-  "h": 737
+  "h": 737,
+  "thumb": "/products/thumbs/golden-hours-premium-diffuser-oil.webp"
  },
  "graceful-flowers-premium-diffuser-oil": {
   "art": "/products/graceful-flowers-premium-diffuser-oil.webp",
@@ -337,7 +371,8 @@
    228
   ],
   "w": 534,
-  "h": 758
+  "h": 758,
+  "thumb": "/products/thumbs/graceful-flowers-premium-diffuser-oil.webp"
  },
  "harmony-mini-fabric-spray-100-ml": {
   "art": "/products/harmony-mini-fabric-spray-100-ml.webp",
@@ -347,7 +382,8 @@
    220
   ],
   "w": 170,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/harmony-mini-fabric-spray-100-ml.webp"
  },
  "lavender-mini-fabric-spray-100-ml": {
   "art": "/products/lavender-mini-fabric-spray-100-ml.webp",
@@ -357,7 +393,8 @@
    220
   ],
   "w": 175,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/lavender-mini-fabric-spray-100-ml.webp"
  },
  "lemongrass-mini-fabric-spray-100-ml": {
   "art": "/products/lemongrass-mini-fabric-spray-100-ml.webp",
@@ -367,7 +404,8 @@
    220
   ],
   "w": 175,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/lemongrass-mini-fabric-spray-100-ml.webp"
  },
  "lemongrass-humidifier-oil": {
   "art": "/products/lemongrass-humidifier-oil.webp",
@@ -377,7 +415,8 @@
    228
   ],
   "w": 717,
-  "h": 894
+  "h": 894,
+  "thumb": "/products/thumbs/lemongrass-humidifier-oil.webp"
  },
  "lily": {
   "art": "/products/lily.webp",
@@ -387,7 +426,8 @@
    230
   ],
   "w": 258,
-  "h": 653
+  "h": 653,
+  "thumb": "/products/thumbs/lily.webp"
  },
  "luxury-mini-fabric-spray-100-ml": {
   "art": "/products/luxury-mini-fabric-spray-100-ml.webp",
@@ -397,7 +437,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/luxury-mini-fabric-spray-100-ml.webp"
  },
  "luxury-portable-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/luxury-portable-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -407,7 +448,8 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/luxury-portable-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "magic-mini-fabric-spray-100-ml": {
   "art": "/products/magic-mini-fabric-spray-100-ml.webp",
@@ -417,7 +459,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/magic-mini-fabric-spray-100-ml.webp"
  },
  "magic-aroma-oil-10ml-portable-car-diffuser-oil": {
   "art": "/products/magic-aroma-oil-10ml-portable-car-diffuser-oil.webp",
@@ -427,7 +470,8 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/magic-aroma-oil-10ml-portable-car-diffuser-oil.webp"
  },
  "mandarin-humidifer-oil": {
   "art": "/products/mandarin-humidifer-oil.webp",
@@ -437,7 +481,8 @@
    228
   ],
   "w": 615,
-  "h": 880
+  "h": 880,
+  "thumb": "/products/thumbs/mandarin-humidifer-oil.webp"
  },
  "marshmallow": {
   "art": "/products/marshmallow.webp",
@@ -447,7 +492,8 @@
    230
   ],
   "w": 311,
-  "h": 779
+  "h": 779,
+  "thumb": "/products/thumbs/marshmallow.webp"
  },
  "moon-mini-fabric-spray-100-ml": {
   "art": "/products/moon-mini-fabric-spray-100-ml.webp",
@@ -457,7 +503,8 @@
    220
   ],
   "w": 170,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/moon-mini-fabric-spray-100-ml.webp"
  },
  "musk-portable-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/musk-portable-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -467,17 +514,20 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/musk-portable-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "national-day-fragrance-gift-set": {
   "art": null,
   "photo": "/products/national-day-fragrance-gift-set-raw.webp",
-  "reason": "not flat / unsuited (flatness=63.1, subject=100%)"
+  "reason": "not flat / unsuited (flatness=63.1, subject=100%)",
+  "thumb": "/products/thumbs/national-day-fragrance-gift-set.webp"
  },
  "national-day-premium-fragrance-bundle": {
   "art": null,
   "photo": "/products/national-day-premium-fragrance-bundle-raw.webp",
-  "reason": "not flat / unsuited (flatness=45.3, subject=100%)"
+  "reason": "not flat / unsuited (flatness=45.3, subject=100%)",
+  "thumb": "/products/thumbs/national-day-premium-fragrance-bundle.webp"
  },
  "new-premium-address-aerosol-spray-300-ml": {
   "art": "/products/new-premium-address-aerosol-spray-300-ml.webp",
@@ -487,7 +537,8 @@
    230
   ],
   "w": 312,
-  "h": 780
+  "h": 780,
+  "thumb": "/products/thumbs/new-premium-address-aerosol-spray-300-ml.webp"
  },
  "ocean-breeze-aroma-oil-170-ml": {
   "art": "/products/ocean-breeze-aroma-oil-170-ml.webp",
@@ -497,7 +548,8 @@
    229
   ],
   "w": 738,
-  "h": 809
+  "h": 809,
+  "thumb": "/products/thumbs/ocean-breeze-aroma-oil-170-ml.webp"
  },
  "oudy-mini-fabric-spray-100-ml": {
   "art": "/products/oudy-mini-fabric-spray-100-ml.webp",
@@ -507,7 +559,8 @@
    220
   ],
   "w": 173,
-  "h": 641
+  "h": 641,
+  "thumb": "/products/thumbs/oudy-mini-fabric-spray-100-ml.webp"
  },
  "oudy-portable-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/oudy-portable-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -517,7 +570,8 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/oudy-portable-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "passion-mini-fabric-spray-100-ml": {
   "art": "/products/passion-mini-fabric-spray-100-ml.webp",
@@ -527,7 +581,8 @@
    220
   ],
   "w": 175,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/passion-mini-fabric-spray-100-ml.webp"
  },
  "royalty-aroma-oil-premium-diffuser-oil": {
   "art": "/products/royalty-aroma-oil-premium-diffuser-oil.webp",
@@ -537,7 +592,8 @@
    230
   ],
   "w": 851,
-  "h": 828
+  "h": 828,
+  "thumb": "/products/thumbs/royalty-aroma-oil-premium-diffuser-oil.webp"
  },
  "sense-mini-fabric-spray-100-ml": {
   "art": "/products/sense-mini-fabric-spray-100-ml.webp",
@@ -547,7 +603,8 @@
    220
   ],
   "w": 175,
-  "h": 647
+  "h": 647,
+  "thumb": "/products/thumbs/sense-mini-fabric-spray-100-ml.webp"
  },
  "sense-humidifier-oil": {
   "art": "/products/sense-humidifier-oil.webp",
@@ -557,7 +614,8 @@
    228
   ],
   "w": 699,
-  "h": 909
+  "h": 909,
+  "thumb": "/products/thumbs/sense-humidifier-oil.webp"
  },
  "sense-portable-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/sense-portable-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -567,12 +625,14 @@
    230
   ],
   "w": 219,
-  "h": 451
+  "h": 451,
+  "thumb": "/products/thumbs/sense-portable-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "standalone-big-diffuser-bundle-free-2-aroma-oils": {
   "art": null,
   "photo": "/products/standalone-big-diffuser-bundle-free-2-aroma-oils-raw.webp",
-  "reason": "not flat / unsuited (flatness=25.9, subject=100%)"
+  "reason": "not flat / unsuited (flatness=25.9, subject=100%)",
+  "thumb": "/products/thumbs/standalone-big-diffuser-bundle-free-2-aroma-oils.webp"
  },
  "tokyo-drift-aroma-oil-10ml-car-diffuser-oil": {
   "art": "/products/tokyo-drift-aroma-oil-10ml-car-diffuser-oil.webp",
@@ -582,7 +642,8 @@
    229
   ],
   "w": 671,
-  "h": 735
+  "h": 735,
+  "thumb": "/products/thumbs/tokyo-drift-aroma-oil-10ml-car-diffuser-oil.webp"
  },
  "tropicana": {
   "art": "/products/tropicana.webp",
@@ -592,7 +653,8 @@
    230
   ],
   "w": 320,
-  "h": 799
+  "h": 799,
+  "thumb": "/products/thumbs/tropicana.webp"
  },
  "tulip": {
   "art": "/products/tulip.webp",
@@ -602,7 +664,8 @@
    230
   ],
   "w": 262,
-  "h": 653
+  "h": 653,
+  "thumb": "/products/thumbs/tulip.webp"
  },
  "velvet-petals-aroma-oil-170-ml": {
   "art": "/products/velvet-petals-aroma-oil-170-ml.webp",
@@ -612,7 +675,8 @@
    229
   ],
   "w": 703,
-  "h": 837
+  "h": 837,
+  "thumb": "/products/thumbs/velvet-petals-aroma-oil-170-ml.webp"
  },
  "wall-mounted-lift-diffuser-elevator-scent-system": {
   "art": "/products/wall-mounted-lift-diffuser-elevator-scent-system.webp",
@@ -622,7 +686,8 @@
    230
   ],
   "w": 792,
-  "h": 678
+  "h": 678,
+  "thumb": "/products/thumbs/wall-mounted-lift-diffuser-elevator-scent-system.webp"
  },
  "white-tea-humidifier-oil": {
   "art": "/products/white-tea-humidifier-oil.webp",
@@ -632,6 +697,7 @@
    228
   ],
   "w": 900,
-  "h": 896
+  "h": 896,
+  "thumb": "/products/thumbs/white-tea-humidifier-oil.webp"
  }
 }

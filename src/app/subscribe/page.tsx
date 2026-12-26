@@ -3,13 +3,17 @@ import { getActiveRegion } from "@/lib/region"
 import { listProducts, lowestPrice, money, payIn4 } from "@/lib/catalog"
 import { ProductCard } from "@/components/ProductCard"
 import { getGlobalReviews } from "@/lib/catalog"
+import { getLocale, translator } from "@/lib/i18n"
+import { getWishlist } from "@/lib/wishlist"
 
 export const instant = false
 export const metadata = { title: "Subscribe & Save — Dr. Scent" }
 
 /** Subscribe & Save: real products, price shown with the 15% saving computed from the live amount. */
 export default async function SubscribePage() {
-  const region = await getActiveRegion()
+  const [locale, region, wishlist] = await Promise.all([getLocale(), getActiveRegion(), getWishlist()])
+  const t = translator(locale)
+  const saved = new Set(wishlist)
   const currency = region.currency_code ?? "aed"
   const [products, reviews] = await Promise.all([
     listProducts(region.id, { limit: 12 }),
@@ -51,7 +55,14 @@ export default async function SubscribePage() {
 
         <div className="ds-grid ds-cols4">
           {products.slice(0, 8).map((p) => (
-            <ProductCard key={p.id} product={p} currency={currency} rating={reviews.by_product?.[p.id]} />
+            <ProductCard
+              key={p.id}
+              product={p}
+              currency={currency}
+              rating={reviews.by_product?.[p.id]}
+              saved={saved.has(p.handle)}
+              t={t}
+            />
           ))}
         </div>
 

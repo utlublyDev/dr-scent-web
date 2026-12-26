@@ -8,8 +8,9 @@ import { getActiveRegion } from "./region"
 import { CART_COOKIE } from "./cookies"
 import type { Cart } from "./types"
 
-const CART_FIELDS =
-  "*items,+items.thumbnail,+items.product.handle,+items.product.title,+items.variant,+items.metadata"
+// NB: line items already carry product_handle / product_title / variant_title / thumbnail.
+// `+items.product.handle` is not a valid expansion and silently yields nothing.
+const CART_FIELDS = "*items,+items.thumbnail,+items.variant,+items.metadata"
 
 export async function getCartId() {
   const jar = await cookies()

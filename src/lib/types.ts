@@ -49,6 +49,8 @@ export type CartItem = {
   variant_title?: string | null
   variant?: { title?: string | null } | null
   product?: { id?: string; handle?: string; title?: string } | null
+  /** Medusa denormalises the handle onto the line item — no product expansion needed */
+  product_handle?: string | null
   metadata?: Record<string, unknown> | null
   quantity: number
   unit_price?: number | null

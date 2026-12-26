@@ -70,6 +70,11 @@ export function hasCutout(handle: string) {
 
 /** Art URLs for a product, for places that render their own markup (cart drawer, checkout). */
 export function artFor(handle: string) {
-  const entry = manifest[handle]
-  return { art: entry?.art ?? null, photo: entry?.photo ?? null }
+  const entry = manifest[handle] as Art | undefined
+  return {
+    art: entry?.art ?? null,
+    photo: entry?.photo ?? null,
+    /** local 200px square crop — cart/checkout rows never hotlink the shop CDN */
+    thumb: (entry as { thumb?: string } | undefined)?.thumb ?? null,
+  }
 }

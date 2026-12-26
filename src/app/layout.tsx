@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const currency = cart?.currency_code ?? active.currency_code ?? "aed"
 
   const lines: DrawerLine[] = (cart?.items ?? []).map((item) => {
-    const handle = (item as { product?: { handle?: string } }).product?.handle ?? ""
+    const handle = item.product_handle ?? item.product?.handle ?? ""
     const art = artFor(handle)
     const unit = item.unit_price ?? 0
     return {
@@ -88,7 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lineTotal: unit * (item.quantity ?? 1),
       art: art.art,
       photo: art.photo,
-      thumb: item.thumbnail ?? null,
+      thumb: art.thumb ?? item.thumbnail ?? null,
       subscription: (item as { metadata?: { subscription?: string } }).metadata?.subscription ?? null,
     }
   })

@@ -86,9 +86,11 @@ export function CartLines({
 
           <div className="ds-line-price">
             {money(line.lineTotal)}
-            <small>
-              {money(line.unitPrice)} {copy.each}
-            </small>
+            {line.qty > 1 && (
+              <small>
+                {money(line.unitPrice)} {copy.each}
+              </small>
+            )}
           </div>
         </article>
       ))}
