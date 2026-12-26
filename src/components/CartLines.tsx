@@ -50,12 +50,12 @@ export function CartLines({
       {lines.map((line) => (
         <article className={`ds-line ${busy === line.id ? "ds-busy" : ""}`} key={line.id}>
           <Link className="ds-line-art" href={`/product/${line.handle}`}>
-            {line.art || line.photo ? (
+            {line.thumb || line.art || line.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={(line.art ?? line.photo) as string}
+                src={(line.thumb ?? line.art ?? line.photo) as string}
                 alt={line.title}
-                className={line.art ? "ds-art-img" : "ds-art-photo"}
+                className={line.thumb ? "ds-thumb-img" : line.art ? "ds-art-img" : "ds-art-photo"}
               />
             ) : null}
           </Link>

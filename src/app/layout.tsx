@@ -68,7 +68,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dir = dirOf(locale)
   const other = locale === "ar" ? "en" : "ar"
 
-  const count = (cart?.items ?? []).reduce((s, i) => s + (i.quantity ?? 0), 0)
+  // Badge = distinct lines ("2 items"), not the sum of quantities: a cart holding 2 products with
+  // 17 and 2 units used to badge "19" while the cart page listed two rows.
+  const count = cart?.items?.length ?? 0
+  const units = (cart?.items ?? []).reduce((s, i) => s + (i.quantity ?? 0), 0)
   const currency = cart?.currency_code ?? active.currency_code ?? "aed"
 
   const lines: DrawerLine[] = (cart?.items ?? []).map((item) => {
@@ -85,6 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lineTotal: unit * (item.quantity ?? 1),
       art: art.art,
       photo: art.photo,
+      thumb: item.thumbnail ?? null,
       subscription: (item as { metadata?: { subscription?: string } }).metadata?.subscription ?? null,
     }
   })
@@ -158,7 +162,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       strokeLinejoin="round"
                     />
                   </svg>
-                  {wishlist.length > 0 && <span className="ds-cart-count ds-wish-count">{wishlist.length}</span>}
+                  {wishlist.length > 0 && <span className="ds-wish-count">{wishlist.length}</span>}
                 </Link>
 
                 <CartButton count={count} label={t("header.cart")} />
@@ -262,6 +266,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               remove: t("drawer.remove"),
               close: t("drawer.close"),
               qty: t("qty.label"),
+              units: t("cart.units"),
             }}
           />
 

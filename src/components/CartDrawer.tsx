@@ -16,6 +16,8 @@ export type DrawerLine = {
   lineTotal: number
   art?: string | null
   photo?: string | null
+  /** catalogue thumbnail — legible at 60-80px where a trimmed cutout would be a sliver */
+  thumb?: string | null
   subscription?: string | null
 }
 
@@ -44,9 +46,11 @@ export function CartDrawer({
     remove: string
     close: string
     qty: string
+    units: string
   }
 }) {
   const { isOpen, close } = useCartUI()
+  const units = lines.reduce((s, l) => s + l.qty, 0)
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [busyLine, setBusyLine] = useState<string | null>(null)
@@ -101,7 +105,10 @@ export function CartDrawer({
       >
         <div className="ds-drawer-head">
           <h3>
-            {copy.title} <span className="ds-drawer-count">{lines.length ? `(${lines.length})` : ""}</span>
+            {copy.title}{" "}
+            <span className="ds-drawer-count">
+              {lines.length ? `(${lines.length} · ${units} ${copy.units})` : ""}
+            </span>
           </h3>
           <button ref={closeRef} className="ds-drawer-close" onClick={close} aria-label={copy.close}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -144,12 +151,12 @@ export function CartDrawer({
               {lines.map((line) => (
                 <article className={`ds-cart-item ${busyLine === line.id ? "ds-busy" : ""}`} key={line.id}>
                   <Link className="ds-art" href={`/product/${line.handle}`} onClick={close}>
-                    {line.art || line.photo ? (
+                    {line.thumb || line.art || line.photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={(line.art ?? line.photo) as string}
+                        src={(line.thumb ?? line.art ?? line.photo) as string}
                         alt={line.title}
-                        className={line.art ? "ds-art-img" : "ds-art-photo"}
+                        className={line.thumb ? "ds-thumb-img" : line.art ? "ds-art-img" : "ds-art-photo"}
                       />
                     ) : null}
                   </Link>
