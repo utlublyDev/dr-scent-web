@@ -22,7 +22,7 @@ export function ProductMedia({
 }) {
   if (src) {
     return (
-      <div className={`relative overflow-hidden border border-[var(--color-line-soft)] bg-[var(--color-surface)] ${className}`}>
+      <div className={`relative overflow-hidden rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface-2)] ${className}`}>
         <Image
           src={src}
           alt={alt}
@@ -37,7 +37,7 @@ export function ProductMedia({
 
   return (
     <div
-      className={`relative flex items-center justify-center border border-[var(--color-line-soft)] bg-[var(--color-surface)] ${className}`}
+      className={`relative flex items-center justify-center rounded-[16px] border border-[var(--color-line)] bg-[var(--color-surface-2)] ${className}`}
     >
       <div className="absolute inset-4 border border-[var(--color-line)]/60" />
       <div className="relative text-center">

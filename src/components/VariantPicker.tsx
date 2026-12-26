@@ -60,7 +60,7 @@ export function VariantPicker({
                 onClick={() => setSelectedId(v.id)}
                 disabled={!v.inStock}
                 className={[
-                  "border px-4 py-2 text-xs tracking-[0.1em] uppercase transition",
+                  "border px-4 py-2.5 text-xs tracking-[0.1em] uppercase transition",
                   active
                     ? "border-[var(--color-gold)] text-[var(--color-gold)]"
                     : "border-[var(--color-line)] text-[var(--color-muted)] hover:border-[var(--color-muted)]",

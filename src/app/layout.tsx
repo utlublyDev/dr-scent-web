@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <header className="sticky top-0 z-50 border-b border-[var(--color-line)] bg-[var(--color-ink)]/95 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
+          <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-6 px-4 py-4 md:px-6 lg:px-10">
             <Link href="/" className="flex items-baseline gap-3">
               <span className="text-lg font-semibold tracking-[0.28em] text-[var(--color-text)]">
                 DR. SCENT
@@ -36,10 +36,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] px-4 md:px-6 lg:px-10">{children}</main>
 
         <footer className="mt-24 border-t border-[var(--color-line)]">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-10 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-4 py-10 text-xs text-[var(--color-muted)] md:px-6 lg:px-10 sm:flex-row sm:items-center sm:justify-between">
             <span>Dr. Scent — demo storefront on Medusa 2.x</span>
             <span className="tracking-[0.18em] uppercase">UAE · KSA · Qatar · Kuwait · Bahrain · Oman</span>
           </div>

@@ -23,7 +23,7 @@ export default async function ShopPage() {
       ) : (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((p) => (
-            <li key={p.id} className="border border-[var(--color-line)] bg-[var(--color-ink)]">
+            <li key={p.id} className="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)]">
               <Link href={`/product/${p.handle}`} className="group flex h-full flex-col p-7">
                 <ProductMedia
                   src={p.thumbnail ?? p.images?.[0]?.url}

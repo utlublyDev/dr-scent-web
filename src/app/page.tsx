@@ -77,7 +77,7 @@ export default async function HomePage({
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p) => (
-              <li key={p.id} className="border border-[var(--color-line)] bg-[var(--color-ink)]">
+              <li key={p.id} className="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)]">
                 <Link href={`/product/${p.handle}`} className="group block p-6">
                   <ProductMedia
                     src={p.thumbnail ?? p.images?.[0]?.url}

@@ -18,7 +18,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       // product media served by the backend itself
       { protocol: "http", hostname: "localhost", port: "9000", pathname: "/**" },
-      // the Medusa starter's public demo bucket (real photography for the seed catalogue)
+      // Dr. Scent's live catalogue imagery (imported product media)
+      { protocol: "https", hostname: "dr-scent.com", pathname: "/**" },
+      // the Medusa starter's public demo bucket
       {
         protocol: "https",
         hostname: "medusa-public-images.s3.eu-west-1.amazonaws.com",
