@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { medusa } from "@/lib/medusa"
 import { getLocale, translator } from "@/lib/i18n"
 import { artFor } from "@/components/ProductStage"
+import { deliveryBadge, deliveryKey, deliveryLabel, deliveryTimeline } from "@/lib/order-state"
 
 // live commerce data — never prerender (Next 16 cacheComponents)
 export const instant = false
@@ -34,6 +35,9 @@ type Order = {
     country_code?: string | null
   } | null
   shipping_methods?: { name?: string | null; amount?: number | null }[] | null
+  fulfillment_status?: string | null
+  payment_status?: string | null
+  fulfillments?: { packed_at?: string | null; shipped_at?: string | null; delivered_at?: string | null }[] | null
   item_subtotal?: number | null
   shipping_total?: number | null
   tax_total?: number | null
@@ -47,7 +51,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   let order: Order | null = null
   try {
-    const res = await medusa.client.fetch<{ order: Order }>(`/store/orders/${id}`, { method: "GET" })
+    const res = await medusa.client.fetch<{ order: Order }>(`/store/orders/${id}?fields=*fulfillments`, {
+      method: "GET",
+    })
     order = res.order ?? null
   } catch {
     order = null
@@ -69,6 +75,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         year: "numeric",
       })
     : null
+
+  const state = deliveryKey(order)
+  const timeline = deliveryTimeline(order)
+  const stamp = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleString(locale === "ar" ? "ar-AE" : "en-AE", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null
 
   const address = order.shipping_address
   const shipLabel =
@@ -143,6 +161,37 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
+        {(timeline.shipped || timeline.delivered) && (
+          <ol className="ds-timeline">
+            <li className="ds-done">
+              <span className="ds-tl-dot" aria-hidden="true" />
+              <b>{locale === "ar" ? "تم الطلب" : "Ordered"}</b>
+              <small>{stamp(order.created_at ?? null)}</small>
+            </li>
+            {timeline.packed && (
+              <li className="ds-done">
+                <span className="ds-tl-dot" aria-hidden="true" />
+                <b>{locale === "ar" ? "تم التجهيز" : "Packed"}</b>
+                <small>{stamp(timeline.packed)}</small>
+              </li>
+            )}
+            {timeline.shipped && (
+              <li className="ds-done">
+                <span className="ds-tl-dot" aria-hidden="true" />
+                <b>{locale === "ar" ? "تم الشحن" : "Shipped"}</b>
+                <small>{stamp(timeline.shipped)}</small>
+              </li>
+            )}
+            {timeline.delivered && (
+              <li className="ds-done">
+                <span className="ds-tl-dot" aria-hidden="true" />
+                <b>{locale === "ar" ? "تم التوصيل" : "Delivered"}</b>
+                <small>{stamp(timeline.delivered)}</small>
+              </li>
+            )}
+          </ol>
+        )}
+
         <div className="ds-order-meta">
           <div>
             <span className="ds-eyebrow">{locale === "ar" ? "التوصيل إلى" : "Delivering to"}</span>
@@ -157,7 +206,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <div>
             <span className="ds-eyebrow">{locale === "ar" ? "الحالة" : "Status"}</span>
             <p>
-              <span className="ds-badge ds-badge-amber">{order.status ?? "pending"}</span>
+              <span className={`ds-badge ${deliveryBadge(state)}`}>{deliveryLabel(state, locale === "ar")}</span>
             </p>
             <p className="ds-muted">{order.email ?? ""}</p>
           </div>

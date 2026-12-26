@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { getLocale, translator } from "@/lib/i18n"
 import { getAccountOrders, getCustomer, signOut } from "@/lib/auth"
+import { deliveryBadge, deliveryKey, deliveryLabel } from "@/lib/order-state"
 
 export const instant = false
 export const metadata: Metadata = { title: "Your account — Dr. Scent" }
@@ -120,7 +121,9 @@ export default async function AccountPage() {
                         : "items"}
                   </small>
                 </div>
-                <span className="ds-badge ds-badge-amber">{o.status ?? "pending"}</span>
+                <span className={`ds-badge ${deliveryBadge(deliveryKey(o))}`}>
+                  {deliveryLabel(deliveryKey(o), ar)}
+                </span>
                 <b className="ds-order-row-total">{money(o.total ?? 0, o.currency_code ?? "aed")}</b>
                 <Link className="ds-btn ds-btn-ghost ds-order-row-btn" href={`/order/${o.id}`}>
                   {ar ? "عرض" : "View"}

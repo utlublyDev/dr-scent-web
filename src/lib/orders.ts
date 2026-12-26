@@ -21,6 +21,8 @@ export type OrderSummary = {
   displayId: number | string
   createdAt: string | null
   status: string
+  /** the shopper-facing state; `status` alone stays "pending" until the whole order closes */
+  fulfillmentStatus: string | null
   currency: string
   total: number
   items: number
@@ -63,6 +65,7 @@ type RawOrder = {
   display_id?: number | null
   created_at?: string | null
   status?: string | null
+  fulfillment_status?: string | null
   currency_code?: string | null
   total?: number | null
   email?: string | null
@@ -89,6 +92,7 @@ export async function getDeviceOrders(): Promise<OrderSummary[]> {
       displayId: o.display_id ?? o.id,
       createdAt: o.created_at ?? null,
       status: o.status ?? "pending",
+      fulfillmentStatus: o.fulfillment_status ?? null,
       currency: o.currency_code ?? "aed",
       total: o.total ?? 0,
       items: (o.items ?? []).reduce((s, i) => s + (i.quantity ?? 1), 0),

@@ -2,18 +2,13 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { getLocale, translator } from "@/lib/i18n"
 import { claimOrder, getDeviceOrders } from "@/lib/orders"
+import { deliveryBadge, deliveryKey, deliveryLabel } from "@/lib/order-state"
 
 export const instant = false
 
 export const metadata: Metadata = { title: "Your orders — Dr. Scent" }
 
-/** Status pills reuse the badge palette so an order reads the same here as on its own page. */
-function statusClass(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes("complet") || s.includes("deliver")) return "ds-badge-green"
-  if (s.includes("cancel")) return "ds-badge-red"
-  return "ds-badge-amber"
-}
+
 
 export default async function OrdersPage() {
   const [locale, orders] = await Promise.all([getLocale(), getDeviceOrders()])
@@ -86,7 +81,13 @@ export default async function OrdersPage() {
                   {when(o.createdAt)} · {o.items} {o.items === 1 ? t("cart.unitOne") : t("cart.units")}
                 </small>
               </div>
-              <span className={`ds-badge ${statusClass(o.status)}`}>{o.status}</span>
+              <span
+                className={`ds-badge ${deliveryBadge(
+                  deliveryKey({ status: o.status, fulfillment_status: o.fulfillmentStatus })
+                )}`}
+              >
+                {deliveryLabel(deliveryKey({ status: o.status, fulfillment_status: o.fulfillmentStatus }), ar)}
+              </span>
               <b className="ds-order-row-total">{money(o.total, o.currency)}</b>
               <Link className="ds-btn ds-btn-ghost ds-order-row-btn" href={`/order/${o.id}`}>
                 {ar ? "عرض" : "View"}
