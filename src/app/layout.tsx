@@ -16,7 +16,6 @@ import { HeaderNav } from "@/components/HeaderNav"
 import { CartProvider, CartButton } from "@/components/cart-ui"
 import { CartDrawer, type DrawerLine } from "@/components/CartDrawer"
 import { TabBar } from "@/components/TabBar"
-import { Reveal } from "@/components/Reveal"
 import { artFor } from "@/components/ProductStage"
 
 export const instant = false
@@ -297,8 +296,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               units: t("cart.units"),
             }}
           />
-
-          <Reveal />
         </CartProvider>
       </body>
     </html>
