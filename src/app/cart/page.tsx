@@ -3,9 +3,13 @@ import Link from "next/link"
 // Next 16 (cacheComponents): this route reads live commerce data and must not be prerendered.
 export const instant = false
 import { getCart, checkout, updateLineItem, removeLineItem } from "@/lib/cart"
+import { getActiveRegion } from "@/lib/region"
+import { ProductMedia } from "@/components/ProductMedia"
 
 export default async function CartPage() {
   const cart = await getCart()
+  const region = await getActiveRegion()
+  const shipCountry = region.countries?.[0]?.iso_2?.toUpperCase() ?? "AE"
 
   if (!cart || !cart.items?.length) {
     return (
@@ -38,7 +42,7 @@ export default async function CartPage() {
         <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
           {cart.items.map((item) => (
             <li key={item.id} className="flex items-center gap-5 py-5">
-              <div className="h-20 w-20 shrink-0 border border-[var(--color-line-soft)] bg-[var(--color-surface)]" />
+              <ProductMedia src={(item as { thumbnail?: string | null }).thumbnail} alt={item.product_title ?? item.title ?? "Product"} className="h-20 w-20 shrink-0" sizes="80px" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{item.product_title ?? item.title}</p>
                 <p className="mt-1 text-xs text-[var(--color-muted)]">
@@ -94,7 +98,7 @@ export default async function CartPage() {
             </span>
           </div>
           <p className="mt-2 text-xs text-[var(--color-muted)]">
-            Shipping and tax are calculated against the UAE service zone when you continue.
+            Shipping and tax are calculated against this market's service zone when you continue.
           </p>
 
           <form action={checkout} className="mt-6 space-y-3">
@@ -106,7 +110,7 @@ export default async function CartPage() {
             <Field name="address_1" label="Address" defaultValue="Dubai Mall, Fashion Avenue" />
             <div className="grid grid-cols-2 gap-3">
               <Field name="city" label="City" defaultValue="Dubai" />
-              <Field name="country_code" label="Country (ISO2)" defaultValue="ae" />
+              <Field name="country_code" label="Country (ISO2)" defaultValue={shipCountry.toLowerCase()} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field name="postal_code" label="Postal code" defaultValue="00000" />

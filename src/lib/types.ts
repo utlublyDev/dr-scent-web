@@ -16,11 +16,17 @@ export type CalculatedPrice = {
   currency_code?: string
 }
 
+export type VariantOption = { id?: string; value: string; option_id?: string }
+
 export type Variant = {
   id: string
   title?: string | null
   sku?: string | null
   calculated_price?: CalculatedPrice | null
+  options?: VariantOption[]
+  inventory_quantity?: number | null
+  allow_backorder?: boolean | null
+  manage_inventory?: boolean | null
 }
 
 export type Product = {
@@ -30,11 +36,14 @@ export type Product = {
   subtitle?: string | null
   description?: string | null
   collection?: { title?: string | null } | null
+  thumbnail?: string | null
+  images?: { id: string; url: string }[]
   variants?: Variant[]
 }
 
 export type CartItem = {
   id: string
+  thumbnail?: string | null
   title?: string | null
   product_title?: string | null
   variant_title?: string | null

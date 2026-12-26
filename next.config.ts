@@ -1,9 +1,11 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Next 16 caches aggressively; live-commerce routes opt out with `export const instant = false`.
   cacheComponents: true,
   partialPrefetching: true,
+  // Tailwind 4 in this scaffold is wired through the Turbopack loader rule (not PostCSS).
+  // Kept exactly as generated: without it globals.css ships raw `@theme` and no utilities.
   turbopack: {
     rules: {
       "*.css": {
@@ -12,6 +14,18 @@ const nextConfig: NextConfig = {
       },
     },
   },
-};
+  images: {
+    remotePatterns: [
+      // product media served by the backend itself
+      { protocol: "http", hostname: "localhost", port: "9000", pathname: "/**" },
+      // the Medusa starter's public demo bucket (real photography for the seed catalogue)
+      {
+        protocol: "https",
+        hostname: "medusa-public-images.s3.eu-west-1.amazonaws.com",
+        pathname: "/**",
+      },
+    ],
+  },
+}
 
-export default nextConfig;
+export default nextConfig

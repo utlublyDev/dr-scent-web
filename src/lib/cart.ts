@@ -4,10 +4,9 @@ import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { medusa } from "./medusa"
-import { getDefaultRegion } from "./data"
+import { getActiveRegion } from "./region"
+import { CART_COOKIE } from "./cookies"
 import type { Cart } from "./types"
-
-const CART_COOKIE = "drscent_cart_id"
 
 export async function getCartId() {
   const jar = await cookies()
@@ -25,7 +24,7 @@ export async function getCart(): Promise<Cart | null> {
   if (!id) return null
   try {
     const res = (await medusa.store.cart.retrieve(id, {
-      fields: "*items,*items.variant",
+      fields: "*items,+items.thumbnail,*items.variant",
     })) as unknown as { cart: Cart }
     return res.cart ?? null
   } catch {
@@ -33,17 +32,28 @@ export async function getCart(): Promise<Cart | null> {
   }
 }
 
+async function ensureCart(): Promise<Cart> {
+  const existing = await getCart()
+  if (existing) return existing
+  const region = await getActiveRegion()
+  const created = (await medusa.store.cart.create({ region_id: region.id })) as unknown as { cart: Cart }
+  await setCartId(created.cart.id)
+  return created.cart
+}
+
 export async function addToCart(variantId: string, quantity = 1) {
-  let cart = await getCart()
-  if (!cart) {
-    const region = await getDefaultRegion()
-    const created = (await medusa.store.cart.create({ region_id: region.id })) as unknown as { cart: Cart }
-    cart = created.cart
-    await setCartId(cart.id)
-  }
+  const cart = await ensureCart()
   await medusa.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity })
   revalidatePath("/cart")
   redirect("/cart")
+}
+
+/** Form-action wrapper so a Client Component (variant picker) can submit without importing logic. */
+export async function addToCartFromForm(formData: FormData) {
+  const variantId = String(formData.get("variant_id") ?? "")
+  const quantity = Number(formData.get("quantity") ?? 1)
+  if (!variantId) throw new Error("variant_id missing")
+  await addToCart(variantId, quantity > 0 ? quantity : 1)
 }
 
 export async function updateLineItem(lineId: string, quantity: number) {
@@ -65,22 +75,22 @@ export async function removeLineItem(lineId: string) {
 }
 
 /**
- * Complete the checkout against the UAE market:
- * address -> shipping option -> payment collection/session -> complete.
- * The system payment provider is used so the demo needs no external keys;
- * swapping in Stripe/Tabby later is a provider id change, not a rewrite.
+ * Complete the checkout against the ACTIVE market:
+ * address -> shipping option for that region -> payment collection/session -> complete.
+ * The system payment provider keeps the demo key-free; Stripe/Tabby/KNET is a provider-id change.
  */
 export async function checkout(formData: FormData) {
   const cart = await getCart()
   if (!cart) throw new Error("No cart to check out")
 
   const email = String(formData.get("email") ?? "demo@dr-scent.test")
+  const country = String(formData.get("country_code") ?? "ae").toLowerCase()
   const address = {
     first_name: String(formData.get("first_name") ?? "Demo"),
     last_name: String(formData.get("last_name") ?? "Buyer"),
     address_1: String(formData.get("address_1") ?? "Dubai Mall, Fashion Avenue"),
     city: String(formData.get("city") ?? "Dubai"),
-    country_code: String(formData.get("country_code") ?? "ae").toLowerCase(),
+    country_code: country,
     postal_code: String(formData.get("postal_code") ?? "00000"),
     phone: String(formData.get("phone") ?? "+971500000000"),
   }
@@ -89,7 +99,7 @@ export async function checkout(formData: FormData) {
 
   const { shipping_options } = await medusa.store.fulfillment.listCartOptions({ cart_id: cart.id })
   const option = shipping_options[0]
-  if (!option) throw new Error("No shipping option available for this cart")
+  if (!option) throw new Error("No shipping option available for this cart's market")
 
   await medusa.store.cart.addShippingMethod(cart.id, { option_id: option.id })
 

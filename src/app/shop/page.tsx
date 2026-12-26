@@ -1,18 +1,21 @@
 import Link from "next/link"
+import { listProducts, lowestPrice, money } from "@/lib/data"
+import { getActiveRegion } from "@/lib/region"
+import { ProductMedia } from "@/components/ProductMedia"
 
-// Next 16 (cacheComponents): this route reads live commerce data and must not be prerendered.
 export const instant = false
-import { getDefaultRegion, listProducts, lowestPrice, money } from "@/lib/data"
 
 export default async function ShopPage() {
-  const region = await getDefaultRegion()
+  const region = await getActiveRegion()
   const products = await listProducts(region.id, 48)
 
   return (
     <div className="py-14">
       <div className="flex items-baseline justify-between border-b border-[var(--color-line)] pb-6">
         <h1 className="display text-3xl">The collection</h1>
-        <span className="eyebrow">{region.name} · {region.currency_code.toUpperCase()}</span>
+        <span className="eyebrow">
+          {region.name} · {region.currency_code.toUpperCase()}
+        </span>
       </div>
 
       {products.length === 0 ? (
@@ -22,7 +25,12 @@ export default async function ShopPage() {
           {products.map((p) => (
             <li key={p.id} className="border border-[var(--color-line)] bg-[var(--color-ink)]">
               <Link href={`/product/${p.handle}`} className="group flex h-full flex-col p-7">
-                <div className="h-48 border border-[var(--color-line-soft)] bg-[var(--color-surface)]" />
+                <ProductMedia
+                  src={p.thumbnail ?? p.images?.[0]?.url}
+                  alt={p.title}
+                  className="h-56 w-full"
+                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+                />
                 <h2 className="mt-5 text-base font-medium group-hover:text-[var(--color-gold-soft)]">
                   {p.title}
                 </h2>

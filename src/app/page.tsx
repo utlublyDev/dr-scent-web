@@ -1,8 +1,9 @@
 import Link from "next/link"
+import { listProducts, lowestPrice, money } from "@/lib/data"
+import { getActiveRegion } from "@/lib/region"
+import { ProductMedia } from "@/components/ProductMedia"
 
-// Next 16 (cacheComponents): this route reads live commerce data and must not be prerendered.
 export const instant = false
-import { getDefaultRegion, listProducts, lowestPrice, money } from "@/lib/data"
 
 export default async function HomePage({
   searchParams,
@@ -10,7 +11,7 @@ export default async function HomePage({
   searchParams: Promise<{ placed?: string }>
 }) {
   const { placed } = await searchParams
-  const region = await getDefaultRegion()
+  const region = await getActiveRegion()
   const products = await listProducts(region.id, 8)
 
   return (
@@ -34,7 +35,9 @@ export default async function HomePage({
             >
               Enter the shop
             </Link>
-            <span className="eyebrow">{region.name} · {region.currency_code.toUpperCase()}</span>
+            <span className="eyebrow">
+              {region.name} · {region.currency_code.toUpperCase()}
+            </span>
           </div>
           {placed ? (
             <p className="mt-6 text-sm text-[var(--color-gold-soft)]">Order placed — thank you.</p>
@@ -61,25 +64,27 @@ export default async function HomePage({
       <section className="border-t border-[var(--color-line)] py-14">
         <div className="mb-8 flex items-baseline justify-between">
           <h2 className="display text-2xl">Selected scents</h2>
-          <Link href="/shop" className="text-xs tracking-[0.18em] uppercase text-[var(--color-muted)] hover:text-[var(--color-gold)]">
+          <Link
+            href="/shop"
+            className="text-xs tracking-[0.18em] uppercase text-[var(--color-muted)] hover:text-[var(--color-gold)]"
+          >
             All products
           </Link>
         </div>
 
         {products.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted)]">
-            No products published to the App channel yet.
-          </p>
+          <p className="text-sm text-[var(--color-muted)]">No products published to the App channel yet.</p>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p) => (
               <li key={p.id} className="border border-[var(--color-line)] bg-[var(--color-ink)]">
                 <Link href={`/product/${p.handle}`} className="group block p-6">
-                  <div className="flex h-40 items-end justify-between border border-[var(--color-line-soft)] bg-[var(--color-surface)] p-4">
-                    <span className="text-[11px] tracking-[0.16em] uppercase text-[var(--color-muted)]">
-                      {p.collection?.title ?? "Dr. Scent"}
-                    </span>
-                  </div>
+                  <ProductMedia
+                    src={p.thumbnail ?? p.images?.[0]?.url}
+                    alt={p.title}
+                    className="h-40 w-full"
+                    sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
+                  />
                   <h3 className="mt-4 text-sm font-medium group-hover:text-[var(--color-gold-soft)]">
                     {p.title}
                   </h3>

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import "./globals.css"
 import { getCart } from "@/lib/cart"
+import { RegionSwitcher } from "@/components/RegionSwitcher"
 
 export const metadata: Metadata = {
   title: "Dr. Scent — Breathe of Joy",
@@ -10,23 +11,24 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cart = await getCart().catch(() => null)
-  const itemCount = (cart?.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0)
+  const itemCount = (cart?.items ?? []).reduce<number>((n, i) => n + (i.quantity ?? 0), 0)
 
   return (
     <html lang="en">
       <body>
         <header className="sticky top-0 z-50 border-b border-[var(--color-line)] bg-[var(--color-ink)]/95 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
             <Link href="/" className="flex items-baseline gap-3">
               <span className="text-lg font-semibold tracking-[0.28em] text-[var(--color-text)]">
                 DR. SCENT
               </span>
               <span className="eyebrow hidden sm:inline">Breathe of Joy</span>
             </Link>
-            <nav className="flex items-center gap-7 text-sm">
+            <nav className="flex items-center gap-6 text-sm">
               <Link href="/shop" className="text-[var(--color-muted)] hover:text-[var(--color-text)]">
                 Shop
               </Link>
+              <RegionSwitcher />
               <Link href="/cart" className="text-[var(--color-muted)] hover:text-[var(--color-text)]">
                 Cart{itemCount ? ` (${itemCount})` : ""}
               </Link>

@@ -42,7 +42,7 @@ export async function getProductByHandle(handle: string, regionId: string): Prom
     handle,
     region_id: regionId,
     limit: 1,
-    fields: "*variants.calculated_price",
+    fields: "*variants.calculated_price,*images",
   })) as unknown as { products: Product[] }
   return res.products?.[0] ?? null
 }
