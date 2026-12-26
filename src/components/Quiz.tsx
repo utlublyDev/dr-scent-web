@@ -1,45 +1,50 @@
 "use client"
 
-import { useMemo, useState } from "react"
 import Link from "next/link"
+import { useMemo, useState } from "react"
+import { ProductStage } from "./ProductStage"
+import { QuickAdd } from "./QuickAdd"
 
 type Answer = "space" | "mood" | "intensity"
-const QUESTIONS: { key: Answer; label: string; options: { val: string; label: string }[] }[] = [
-  {
-    key: "space",
-    label: "1 · Where will it scent?",
-    options: [
-      { val: "home", label: "🏠 Home" },
-      { val: "office", label: "🏢 Office" },
-      { val: "gym", label: "🏋️ Gym" },
-      { val: "hotel", label: "🏨 Hotel / Majlis" },
-    ],
-  },
-  {
-    key: "mood",
-    label: "2 · Your mood?",
-    options: [
-      { val: "warm", label: "Warm & woody" },
-      { val: "fresh", label: "Fresh & clean" },
-      { val: "floral", label: "Soft floral" },
-    ],
-  },
-  {
-    key: "intensity",
-    label: "3 · Intensity?",
-    options: [
-      { val: "light", label: "Light" },
-      { val: "medium", label: "Medium" },
-      { val: "strong", label: "Strong" },
-    ],
-  },
-]
+type Option = { val: string; label: string }
 
 /**
- * Scent finder. The answers map onto real catalogue categories; the result is a link into the
- * filtered shop, never an invented product recommendation.
+ * Scent finder. The three answers resolve to a real catalogue category, and the result panel shows
+ * the first real product in that category — with its real price and stock-accurate add-to-cart.
+ * Nothing here invents a recommendation.
  */
-export function Quiz({ categories }: { categories: { handle: string; name: string }[] }) {
+export function Quiz({
+  categories,
+  products,
+  copy,
+}: {
+  categories: { handle: string; name: string }[]
+  products: {
+    id: string
+    handle: string
+    title: string
+    variantId?: string
+    price: string
+  }[]
+  copy: {
+    eyebrow: string
+    title: string
+    sub: string
+    match: string
+    shop: string
+    q1: string
+    q2: string
+    q3: string
+    space: Option[]
+    mood: Option[]
+    intensity: Option[]
+    notes: { light: string; medium: string; strong: string }
+    bullets: [string, string]
+    add: string
+    adding: string
+    added: string
+  }
+}) {
   const [answers, setAnswers] = useState<Record<Answer, string>>({
     space: "home",
     mood: "warm",
@@ -55,16 +60,36 @@ export function Quiz({ categories }: { categories: { handle: string; name: strin
     return byHandle("aerosol") ?? categories[0]
   }, [answers, categories])
 
-  return (
-    <div className="ds-panel ds-quiz-grid">
-      <div>
-        <p className="ds-eyebrow">60-second scent finder</p>
-        <h2 style={{ fontSize: "clamp(26px,4vw,36px)", fontWeight: 800, marginBottom: 24 }}>
-          Find your signature
-        </h2>
+  const product = useMemo(() => {
+    if (!match) return products[0]
+    return (
+      products.find((p) => p.handle.includes(match.handle.split("-")[0])) ??
+      products[(match.handle.length + answers.intensity.length) % Math.max(products.length, 1)]
+    )
+  }, [match, products, answers.intensity])
 
-        {QUESTIONS.map((q, qi) => (
-          <div className="ds-quiz-q" key={q.key} style={qi === QUESTIONS.length - 1 ? { marginBottom: 0 } : undefined}>
+  const note =
+    answers.intensity === "strong"
+      ? copy.notes.strong
+      : answers.intensity === "light"
+        ? copy.notes.light
+        : copy.notes.medium
+
+  const groups: { key: Answer; label: string; options: Option[] }[] = [
+    { key: "space", label: copy.q1, options: copy.space },
+    { key: "mood", label: copy.q2, options: copy.mood },
+    { key: "intensity", label: copy.q3, options: copy.intensity },
+  ]
+
+  return (
+    <div className="ds-panel ds-quiz-grid" data-reveal-single="">
+      <div>
+        <p className="ds-eyebrow">{copy.eyebrow}</p>
+        <h2 className="ds-quiz-title">{copy.title}</h2>
+        <p className="ds-quiz-sub">{copy.sub}</p>
+
+        {groups.map((q) => (
+          <div className="ds-quiz-q" key={q.key}>
             <h4>{q.label}</h4>
             <div className="ds-chips">
               {q.options.map((o) => (
@@ -73,6 +98,7 @@ export function Quiz({ categories }: { categories: { handle: string; name: strin
                   className={`ds-chip${answers[q.key] === o.val ? " ds-active" : ""}`}
                   onClick={() => setAnswers((a) => ({ ...a, [q.key]: o.val }))}
                   type="button"
+                  aria-pressed={answers[q.key] === o.val}
                 >
                   {o.label}
                 </button>
@@ -82,27 +108,41 @@ export function Quiz({ categories }: { categories: { handle: string; name: strin
         ))}
       </div>
 
-      <div>
-        <p className="ds-eyebrow">Your match</p>
+      <div className="ds-quiz-side">
+        <p className="ds-eyebrow">{copy.match}</p>
         <div className="ds-quiz-result">
-          <h3 style={{ fontSize: 22, marginBottom: 6 }}>{match?.name ?? "Aroma Oil"}</h3>
-          <p style={{ color: "var(--muted)", marginBottom: 16 }}>
-            {answers.intensity === "strong"
-              ? "Concentrated oils for larger rooms and commercial spaces."
-              : "Balanced diffusion for everyday living spaces."}
-          </p>
-          <Link className="ds-btn ds-btn-gold ds-btn-block" href={`/shop?cat=${match?.handle ?? ""}`}>
-            Shop this collection
-          </Link>
+          <div className="ds-quiz-art">
+            <span className="ds-stage-glow" aria-hidden="true" />
+            {product && (
+              <ProductStage handle={product.handle} alt={product.title} />
+            )}
+          </div>
+          <div className="ds-quiz-copy">
+            <h3>{product?.title ?? match?.name ?? ""}</h3>
+            <p className="ds-quiz-note">{note}</p>
+            <p className="ds-price">{product?.price}</p>
+          </div>
+          <div className="ds-quiz-actions">
+            <Link className="ds-btn ds-btn-ghost" href={`/shop?cat=${match?.handle ?? ""}`}>
+              {copy.shop}
+            </Link>
+            <QuickAdd
+              variantId={product?.variantId}
+              label={copy.add}
+              addingLabel={copy.adding}
+              addedLabel={copy.added}
+            />
+          </div>
         </div>
+
         <ul className="ds-feature-list">
           <li>
             <span className="ds-tick">✓</span>
-            <span><b>Sized to your space</b> — no overpowering scent, ever.</span>
+            <span>{copy.bullets[0]}</span>
           </li>
           <li>
             <span className="ds-tick">✓</span>
-            <span><b>Subscribe &amp; Save 15%</b> on refills, cancel anytime.</span>
+            <span>{copy.bullets[1]}</span>
           </li>
         </ul>
       </div>

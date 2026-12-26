@@ -9,17 +9,29 @@ import {
   money,
   payIn4,
 } from "@/lib/catalog"
+import { getLocale, translator } from "@/lib/i18n"
+import { getWishlist } from "@/lib/wishlist"
 import { ProductCard, Stars } from "@/components/ProductCard"
+import { ProductStage } from "@/components/ProductStage"
 import { Quiz } from "@/components/Quiz"
 
 export const instant = false
 
+const CATEGORY_AR: Record<string, string> = {
+  "aroma-oil": "زيوت عطرية",
+  diffuser: "أجهزة تعطير",
+  "fabric-spray": "معطرات أقمشة",
+  "humidifier-oil": "زيوت مرطبات",
+  aerosol: "معطرات جوية",
+}
+
 export default async function Home() {
-  const region = await getActiveRegion()
+  const [locale, region, wishlist] = await Promise.all([getLocale(), getActiveRegion(), getWishlist()])
+  const t = translator(locale)
   const currency = region.currency_code ?? "aed"
 
   const [products, categories, reviews] = await Promise.all([
-    listProducts(region.id, { limit: 12 }),
+    listProducts(region.id, { limit: 16 }),
     getCategories(),
     getGlobalReviews(),
   ])
@@ -28,264 +40,362 @@ export default async function Home() {
   const featuredVariant = featured?.variants?.[0]
   const availability = featuredVariant ? await getAvailability(featuredVariant.id) : null
   const featuredPrice = featured ? lowestPrice(featured) : null
-
   const grid = products.slice(0, 4)
+  const saved = new Set(wishlist)
+
+  const catName = (c: { name: string; handle: string }) =>
+    locale === "ar" ? (CATEGORY_AR[c.handle] ?? c.name) : c.name
 
   return (
     <>
-      {/* ---------------- HERO ---------------- */}
-      <div className="ds-hero">
+      {/* ---------------------------------- HERO ---------------------------------- */}
+      <section className="ds-hero">
         <div className="ds-wrap ds-hero-grid">
-          <div>
-            <p className="ds-eyebrow">Smart scenting, reimagined</p>
-            <h1>
-              <span>Your space,</span>
-              <br />
-              <em>signature scent.</em>
-            </h1>
-            <p className="ds-sub">
-              Pair in under 60 seconds, spray from your phone, and never run dry — refills arrive
-              before you need them, across all six GCC markets.
+          <div className="ds-hero-copy">
+            <p className="ds-eyebrow" data-hero="">
+              {t("hero.eyebrow")}
             </p>
-            <div className="ds-hero-ctas">
+            <h1 data-hero="">
+              <span>{t("hero.title1")}</span>
+              <br />
+              <em>{t("hero.title2")}</em>
+            </h1>
+            <p className="ds-sub" data-hero="">
+              {t("hero.sub")}
+            </p>
+            <div className="ds-hero-ctas" data-hero="">
               <Link className="ds-btn ds-btn-gold" href="/shop">
-                Shop bestsellers
+                {t("hero.cta1")}
               </Link>
               <Link className="ds-btn ds-btn-ghost" href="/device">
-                ▶ Try Spray Now
+                <span className="ds-play" aria-hidden="true">
+                  ▶
+                </span>
+                {t("hero.cta2")}
               </Link>
             </div>
-            <div className="ds-hero-proof">
+            <div className="ds-hero-proof" data-hero="">
               <div className="ds-proof">
                 <b>{reviews.summary.average ? `${reviews.summary.average} ★` : "— ★"}</b>
                 <span>
                   {reviews.summary.count
-                    ? `${reviews.summary.count} reviews from our customers`
-                    : "Be the first to review"}
+                    ? `${reviews.summary.count} ${t("hero.proofReviews")}`
+                    : t("hero.proofFirst")}
                 </span>
               </div>
               <div className="ds-proof">
                 <b>&lt; 60s</b>
-                <span>QR pairing, no password</span>
+                <span>{t("hero.proofPairing")}</span>
               </div>
               <div className="ds-proof">
                 <b>6</b>
-                <span>GCC regions, one account</span>
+                <span>{t("hero.proofMarkets")}</span>
               </div>
             </div>
           </div>
 
           <div className="ds-hero-visual">
-            <div className="ds-hero-ring" />
+            <div className="ds-hero-ring" aria-hidden="true" />
+            <div className="ds-hero-ring ds-hero-ring-2" aria-hidden="true" />
+
             {availability?.locations?.[0] && (
               <div className="ds-float-chip ds-fc1">
-                🟢 <span>{availability.locations[0].name} · In stock</span>
+                <span className="ds-dot ds-g" aria-hidden="true" />
+                <span>
+                  {availability.locations[0].name} · {t("hero.inStock")}
+                </span>
                 <small>
-                  {availability.locations[0].available} available
-                  {availability.locations[0].pickup ? " · click &amp; collect" : ""}
+                  {availability.locations[0].available} {t("hero.available")}
+                  {availability.locations[0].pickup ? ` · ${t("hero.collect")}` : ""}
                 </small>
               </div>
             )}
 
             <div className="ds-hero-card">
               <div className="ds-art">
-                {featured?.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="ds-art-img" src={featured.thumbnail} alt={featured.title} />
-                ) : null}
+                <span className="ds-stage-glow" aria-hidden="true" />
+                {featured && (
+                  <ProductStage
+                    handle={featured.handle}
+                    fallback={featured.thumbnail}
+                    alt={featured.title}
+                    priority
+                  />
+                )}
               </div>
               <h3>{featured?.title ?? "Dr. Scent"}</h3>
-              <div className="ds-stars">
-                ★★★★★{" "}
-                <span style={{ color: "var(--muted)", letterSpacing: 0 }}>
-                  {reviews.summary.average || "—"} ({reviews.summary.count})
-                </span>
-              </div>
-              <p className="ds-price">{money(featuredPrice, currency)}</p>
+              <Stars
+                value={reviews.summary.average || 0}
+                count={reviews.summary.count}
+                showValue={Boolean(reviews.summary.count)}
+                reviewsLabel={t("review.reviews")}
+              />
+              <p className="ds-price ds-hero-price">{money(featuredPrice, currency)}</p>
+              {typeof featuredPrice === "number" && (
+                <p className="ds-sub-note">4 × {money(payIn4(featuredPrice), currency)} · Tabby</p>
+              )}
               {featured && (
                 <Link className="ds-btn ds-btn-gold ds-btn-block" href={`/product/${featured.handle}`}>
-                  View product
+                  {t("hero.view")}
                 </Link>
               )}
             </div>
 
             <div className="ds-float-chip ds-fc2">
-              📦 <span>Free GCC delivery</span>
-              <small>On orders over AED 250</small>
+              <span aria-hidden="true">◇</span>
+              <span>{t("hero.freeDelivery")}</span>
+              <small>{t("hero.freeDeliverySub")}</small>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ---------------- BESTSELLERS ---------------- */}
-      <div className="ds-section" style={{ paddingTop: 8 }}>
+      {/* ------------------------------ BESTSELLERS ------------------------------ */}
+      <section className="ds-section">
         <div className="ds-wrap">
-          <div className="ds-sec-head">
+          <div className="ds-sec-head" data-reveal-single="">
             <div>
-              <p className="ds-eyebrow">The catalogue</p>
-              <h2>Loved across the Gulf</h2>
+              <p className="ds-eyebrow">{t("sec.catalogue")}</p>
+              <h2>{t("sec.loved")}</h2>
             </div>
             <Link className="ds-link-btn" href="/shop">
-              View all →
+              {t("sec.viewAll")} <span aria-hidden="true">→</span>
             </Link>
           </div>
 
-          <div className="ds-chips" style={{ marginBottom: 24 }}>
+          <div className="ds-chips ds-chips-scroll" data-reveal-single="">
             <Link className="ds-chip ds-active" href="/shop">
-              All
+              {t("sec.all")}
             </Link>
             {categories.map((c) => (
               <Link key={c.id} className="ds-chip" href={`/shop?cat=${c.handle}`}>
-                {c.name}
+                {catName(c)}
               </Link>
             ))}
           </div>
 
-          <div className="ds-grid ds-cols4">
+          <div className="ds-grid ds-cols4 ds-grid-cards" data-reveal-group="">
             {grid.map((p) => (
-              <ProductCard key={p.id} product={p} currency={currency} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                currency={currency}
+                rating={reviews.by_product[p.id]}
+                saved={saved.has(p.handle)}
+                t={t}
+              />
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ---------------- SCENT FINDER ---------------- */}
-      <div className="ds-section" style={{ paddingTop: 0 }}>
+      {/* ----------------------------- SCENT FINDER ---------------------------- */}
+      <section className="ds-section ds-section-tight">
         <div className="ds-wrap">
-          <Quiz categories={categories.map((c) => ({ handle: c.handle, name: c.name }))} />
+          <Quiz
+            categories={categories.map((c) => ({ handle: c.handle, name: catName(c) }))}
+            products={products.slice(0, 10).map((p) => ({
+              id: p.id,
+              handle: p.handle,
+              title: p.title,
+              variantId: p.variants?.[0]?.id,
+              price: money(lowestPrice(p), currency),
+            }))}
+            copy={{
+              eyebrow: t("sec.findEyebrow"),
+              title: t("sec.find"),
+              sub: t("sec.findSub"),
+              match: t("sec.yourMatch"),
+              shop: t("sec.viewAll"),
+              q1: locale === "ar" ? "١ · أين ستعطّر؟" : "1 · Where will it scent?",
+              q2: locale === "ar" ? "٢ · مزاجك؟" : "2 · Your mood?",
+              q3: locale === "ar" ? "٣ · الشدة؟" : "3 · Intensity?",
+              space: [
+                { val: "home", label: locale === "ar" ? "🏠 المنزل" : "🏠 Home" },
+                { val: "office", label: locale === "ar" ? "🏢 المكتب" : "🏢 Office" },
+                { val: "gym", label: locale === "ar" ? "🏋️ النادي" : "🏋️ Gym" },
+                { val: "hotel", label: locale === "ar" ? "🏨 فندق / مجلس" : "🏨 Hotel / Majlis" },
+              ],
+              mood: [
+                { val: "warm", label: locale === "ar" ? "دافئ وخشبي" : "Warm & woody" },
+                { val: "fresh", label: locale === "ar" ? "منعش ونظيف" : "Fresh & clean" },
+                { val: "floral", label: locale === "ar" ? "زهري ناعم" : "Soft floral" },
+              ],
+              intensity: [
+                { val: "light", label: locale === "ar" ? "خفيف" : "Light" },
+                { val: "medium", label: locale === "ar" ? "متوسط" : "Medium" },
+                { val: "strong", label: locale === "ar" ? "قوي" : "Strong" },
+              ],
+              notes: {
+                light:
+                  locale === "ar"
+                    ? "انتشار لطيف للغرف الصغيرة وغرف النوم."
+                    : "A gentle trail for small rooms and bedrooms.",
+                medium:
+                  locale === "ar"
+                    ? "انتشار متوازن لمساحات المعيشة اليومية."
+                    : "Balanced diffusion for everyday living spaces.",
+                strong:
+                  locale === "ar"
+                    ? "زيوت مركّزة للغرف الكبيرة والمساحات التجارية."
+                    : "Concentrated oils for larger rooms and commercial spaces.",
+              },
+              bullets: [
+                locale === "ar"
+                  ? "بمقاس مساحتك — بلا رائحة طاغية أبداً."
+                  : "Sized to your space — no overpowering scent, ever.",
+                locale === "ar"
+                  ? "اشترك ووفّر ١٥٪ على العبوات، وألغِ في أي وقت."
+                  : "Subscribe & Save 15% on refills, cancel anytime.",
+              ],
+              add: t("card.add"),
+              adding: t("card.adding"),
+              added: t("card.added"),
+            }}
+          />
         </div>
-      </div>
+      </section>
 
-      {/* ---------------- SUBSCRIBE + COLLECT ---------------- */}
-      <div className="ds-section" style={{ paddingTop: 0 }}>
+      {/* -------------------------- SUBSCRIBE + COLLECT ------------------------- */}
+      <section className="ds-section ds-section-tight">
         <div className="ds-wrap ds-split">
-          <div className="ds-panel">
-            <p className="ds-eyebrow">Never run dry</p>
-            <h2 style={{ fontSize: 28, margin: "8px 0 12px" }}>Save 15% on refills</h2>
-            <p style={{ color: "var(--muted)", marginBottom: 20 }}>
-              Subscribe to the oil your device already loves and we ship it before the bottle runs
-              out. Pause, skip or cancel from your account — no calls, no fees.
-            </p>
+          <div className="ds-panel ds-band" data-reveal-single="">
+            <p className="ds-eyebrow">{t("sec.subEyebrow")}</p>
+            <h2>{t("sec.sub")}</h2>
+            <p className="ds-band-copy">{t("sec.subBody")}</p>
             <ul className="ds-feature-list">
-              <li><span className="ds-tick">✓</span><span>15% off every refill, automatically</span></li>
-              <li><span className="ds-tick">✓</span><span>Free delivery in all six GCC markets</span></li>
-              <li><span className="ds-tick">✓</span><span>Swap scents any time</span></li>
+              <li>
+                <span className="ds-tick">✓</span>
+                <span>{t("sec.subBullet1")}</span>
+              </li>
+              <li>
+                <span className="ds-tick">✓</span>
+                <span>{t("sec.subBullet2")}</span>
+              </li>
+              <li>
+                <span className="ds-tick">✓</span>
+                <span>{t("sec.subBullet3")}</span>
+              </li>
             </ul>
-            <Link className="ds-btn ds-btn-gold" href="/subscribe" style={{ marginTop: 18 }}>
-              Start a subscription
+            <Link className="ds-btn ds-btn-gold ds-band-cta" href="/subscribe">
+              {t("sec.subCta")}
             </Link>
           </div>
 
-          <div className="ds-panel">
-            <p className="ds-eyebrow">Click &amp; collect today</p>
-            <h2 style={{ fontSize: 28, margin: "8px 0 12px" }}>Live stock, real stores</h2>
-            <p style={{ color: "var(--muted)", marginBottom: 16 }}>
-              {featured?.title ?? "This product"} — availability straight from the inventory ledger.
+          <div className="ds-panel ds-band" data-reveal-single="">
+            <p className="ds-eyebrow">{t("sec.collectEyebrow")}</p>
+            <h2>{t("sec.collect")}</h2>
+            <p className="ds-band-copy">
+              {featured?.title ?? ""} — {t("sec.collectBody")}
             </p>
             <div className="ds-stock-list">
               {(availability?.locations ?? []).map((l) => (
                 <div className="ds-stock-row" key={l.id}>
-                  <span className="ds-pin">📍</span>
+                  <span className="ds-pin" aria-hidden="true">
+                    📍
+                  </span>
                   <div>
                     <b>{l.name}</b>
-                    <small>
-                      {l.city ?? "—"} · {l.pickup ? "Collect in store" : "Ships from warehouse"}
-                    </small>
+                    <small>{l.pickup ? t("sec.collectInStore") : t("sec.shipsFrom")}</small>
                   </div>
                   <span className="ds-end">
-                    <span className={`ds-dot ${l.available > 0 ? "ds-g" : ""}`} />
-                    {l.available > 0 ? `${l.available} in stock` : "Out of stock"}
+                    <span className={`ds-dot ${l.available > 0 ? "ds-g" : "ds-r"}`} aria-hidden="true" />
+                    {l.available > 0 ? `${l.available} ${t("sec.inStockN")}` : t("sec.outOfStock")}
                   </span>
                 </div>
               ))}
-              {!availability?.locations?.length && (
-                <p style={{ color: "var(--muted)" }}>Stock is not tracked for this item yet.</p>
-              )}
+              {!availability?.locations?.length && <p className="ds-muted">{t("sec.untracked")}</p>}
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ---------------- REVIEWS ---------------- */}
-      <div className="ds-section" style={{ paddingTop: 0 }}>
+      {/* -------------------------------- REVIEWS ------------------------------- */}
+      <section className="ds-section ds-section-tight">
         <div className="ds-wrap">
-          <div className="ds-sec-head">
+          <div className="ds-sec-head" data-reveal-single="">
             <div>
-              <p className="ds-eyebrow">Social proof</p>
-              <h2>Rated by the Gulf</h2>
+              <p className="ds-eyebrow">{t("sec.reviewsEyebrow")}</p>
+              <h2>{t("sec.ratedBy")}</h2>
             </div>
-          </div>
-
-          <div className="ds-split">
-            <div className="ds-panel">
-              <p className="ds-eyebrow">Overall</p>
-              <div className="ds-rating-summary">
-                <div className="ds-big-score">{reviews.summary.average || "—"}</div>
+            {reviews.summary.count > 0 && (
+              <div className="ds-rating-summary ds-rating-summary-inline">
+                <span className="ds-big-score">{reviews.summary.average.toFixed(1)}</span>
                 <div>
-                  <Stars value={reviews.summary.average || 0} showValue={false} />
-                  <p style={{ color: "var(--muted)", fontSize: 13 }}>
-                    {reviews.summary.count} published review{reviews.summary.count === 1 ? "" : "s"}
-                  </p>
+                  <Stars value={reviews.summary.average} showValue={false} />
+                  <span className="ds-muted">
+                    {t("review.basedOn")} {reviews.summary.count} {t("review.reviews")}
+                  </span>
                 </div>
               </div>
-              <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 14 }}>
-                Every review below is a real row in the reviews table; verified badges mean the
-                reviewer&apos;s email matched a real order for that product.
-              </p>
-            </div>
+            )}
+          </div>
 
-            <div className="ds-review-grid">
-              {reviews.latest.slice(0, 4).map((r) => (
-                <div className="ds-review" key={r.id}>
+          {reviews.latest.length ? (
+            <div className="ds-review-grid" data-reveal-group="">
+              {reviews.latest.slice(0, 3).map((r) => (
+                <article className="ds-review" key={r.id} data-reveal="">
                   <Stars value={r.rating} showValue={false} />
-                  {r.title && <b style={{ display: "block", marginTop: 8 }}>{r.title}</b>}
-                  {r.body && <p>{r.body}</p>}
+                  <b className="ds-review-title">{r.title ?? ""}</b>
+                  <p>{r.body}</p>
                   <div className="ds-review-who">
-                    <span className="ds-avatar">{r.customer_name.slice(0, 1).toUpperCase()}</span>
-                    <b>{r.customer_name}</b>
-                    <span>{r.verified_purchase ? "Verified purchase" : "Customer review"}</span>
+                    <span className="ds-avatar" aria-hidden="true">
+                      {r.customer_name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div>
+                      <b>{r.customer_name}</b>
+                      {r.verified_purchase && <span>{t("review.verified")}</span>}
+                    </div>
                   </div>
-                </div>
+                </article>
               ))}
-              {!reviews.latest.length && (
-                <div className="ds-review">
-                  <p>No reviews published yet — the first one will appear here.</p>
-                </div>
-              )}
             </div>
-          </div>
+          ) : (
+            <div className="ds-empty ds-empty-wide" data-reveal-single="">
+              <div className="ds-big" aria-hidden="true">
+                ✧
+              </div>
+              <h4>{t("review.none")}</h4>
+              <p>{t("review.beFirst")}</p>
+              <Link className="ds-btn ds-btn-ghost" href="/shop">
+                {t("sec.viewAll")}
+              </Link>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
 
-      {/* ---------------- CATEGORIES ---------------- */}
-      <div className="ds-section" style={{ paddingTop: 0, paddingBottom: 64 }}>
+      {/* ------------------------------ CATEGORIES ------------------------------ */}
+      <section className="ds-section ds-section-tight ds-section-last">
         <div className="ds-wrap">
-          <div className="ds-sec-head">
+          <div className="ds-sec-head" data-reveal-single="">
             <div>
-              <p className="ds-eyebrow">Browse</p>
-              <h2>Diffusers, oils &amp; refills</h2>
+              <p className="ds-eyebrow">{t("sec.categoryEyebrow")}</p>
+              <h2>{t("sec.categories")}</h2>
             </div>
           </div>
-          <div className="ds-grid ds-cols4">
-            {categories.map((c) => {
-              const count = products.filter(
-                (p) =>
-                  ((p as unknown as { metadata?: { category?: string } }).metadata?.category ?? "")
-                    .toLowerCase()
-                    .replace(/\s+/g, "-")
-                    .includes(c.handle.replace(/-/g, "-").split("-")[0])
-              ).length
+          <div className="ds-cat-grid" data-reveal-group="">
+            {categories.slice(0, 5).map((c) => {
+              const first = products.find((p) => p.handle.includes(c.handle.split("-")[0]))
+              const n = products.filter((p) => p.handle.includes(c.handle.split("-")[0])).length
               return (
-                <Link key={c.id} className="ds-card" href={`/shop?cat=${c.handle}`} style={{ padding: 24 }}>
-                  <h3 style={{ fontSize: 18, marginBottom: 6 }}>{c.name}</h3>
-                  <p className="ds-notes">{count} products in this catalogue page</p>
-                  <span className="ds-link-btn">Shop →</span>
+                <Link className="ds-cat" href={`/shop?cat=${c.handle}`} key={c.id} data-reveal="">
+                  <span className="ds-cat-art">
+                    <span className="ds-stage-glow" aria-hidden="true" />
+                    {first && <ProductStage handle={first.handle} fallback={first.thumbnail} alt={catName(c)} />}
+                  </span>
+                  <span className="ds-cat-body">
+                    <b>{catName(c)}</b>
+                    <small>
+                      {n} {t("sec.productsN")}
+                    </small>
+                  </span>
                 </Link>
               )
             })}
           </div>
         </div>
-      </div>
+      </section>
     </>
   )
 }

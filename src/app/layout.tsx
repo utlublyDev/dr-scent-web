@@ -1,11 +1,38 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Link from "next/link"
+import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google"
 import "./globals.css"
 import "./dr-scent.css"
+
 import { getCart } from "@/lib/cart"
 import { getCategories } from "@/lib/catalog"
 import { getActiveRegion, getRegions } from "@/lib/region"
+import { getWishlist } from "@/lib/wishlist"
+import { dirOf, getLocale, translator } from "@/lib/i18n"
+import { setLocale } from "@/lib/session"
 import { RegionSelect } from "@/components/RegionSelect"
+import { HeaderNav } from "@/components/HeaderNav"
+import { CartProvider, CartButton } from "@/components/cart-ui"
+import { CartDrawer, type DrawerLine } from "@/components/CartDrawer"
+import { TabBar } from "@/components/TabBar"
+import { Reveal } from "@/components/Reveal"
+import { artFor } from "@/components/ProductStage"
+
+export const instant = false
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-inter",
+  display: "swap",
+})
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-ar",
+  display: "swap",
+})
 
 export const metadata: Metadata = {
   title: "Dr. Scent — Breathe of Joy",
@@ -13,7 +40,10 @@ export const metadata: Metadata = {
     "Premium home and commercial scenting across the GCC: diffusers, aroma oils and refills, delivered.",
 }
 
-export const instant = false
+export const viewport: Viewport = {
+  themeColor: "#0B0B0F",
+  colorScheme: "dark",
+}
 
 const COUNTRY_LABEL: Record<string, string> = {
   aed: "🇦🇪 UAE · AED",
@@ -25,87 +55,218 @@ const COUNTRY_LABEL: Record<string, string> = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [cart, categories, regions, active] = await Promise.all([
+  const [locale, cart, categories, regions, active, wishlist] = await Promise.all([
+    getLocale(),
     getCart(),
     getCategories(),
     getRegions(),
     getActiveRegion(),
+    getWishlist(),
   ])
-  const count = (cart?.items ?? []).reduce((s: number, i) => s + (i.quantity ?? 0), 0)
+
+  const t = translator(locale)
+  const dir = dirOf(locale)
+  const other = locale === "ar" ? "en" : "ar"
+
+  const count = (cart?.items ?? []).reduce((s, i) => s + (i.quantity ?? 0), 0)
+  const currency = cart?.currency_code ?? active.currency_code ?? "aed"
+
+  const lines: DrawerLine[] = (cart?.items ?? []).map((item) => {
+    const handle = (item as { product?: { handle?: string } }).product?.handle ?? ""
+    const art = artFor(handle)
+    const unit = item.unit_price ?? 0
+    return {
+      id: item.id,
+      handle,
+      title: item.product_title ?? item.title ?? "",
+      variant: item.variant_title ?? item.variant?.title ?? null,
+      qty: item.quantity ?? 1,
+      unitPrice: unit,
+      lineTotal: unit * (item.quantity ?? 1),
+      art: art.art,
+      photo: art.photo,
+      subscription: (item as { metadata?: { subscription?: string } }).metadata?.subscription ?? null,
+    }
+  })
 
   const options = regions.map((r: { id: string; name: string; currency_code?: string }) => ({
     id: r.id,
-    label: COUNTRY_LABEL[r.currency_code?.toLowerCase() ?? ""] ?? `${r.name} · ${r.currency_code?.toUpperCase() ?? ""}`,
+    label:
+      COUNTRY_LABEL[r.currency_code?.toLowerCase() ?? ""] ??
+      `${r.name} · ${r.currency_code?.toUpperCase() ?? ""}`,
     current: r.id === active.id,
   }))
 
+  const navItems = [
+    { href: "/", label: t("nav.home") },
+    { href: "/shop", label: t("nav.shop") },
+    { href: "/device", label: t("nav.device") },
+    { href: "/subscribe", label: t("nav.subscribe") },
+    { href: "/loyalty", label: t("nav.loyalty") },
+  ]
+
+  const tabs = [
+    { href: "/", icon: "⌂", key: "home" },
+    { href: "/shop", icon: "✦", key: "shop" },
+    { href: "/device", icon: "◉", key: "device" },
+    { href: "/loyalty", icon: "♛", key: "loyalty" },
+    { href: "/cart", icon: "⌾", key: "cart" },
+  ]
+
   return (
-    <html lang="en" dir="ltr">
+    <html lang={locale} dir={dir} className={`${inter.variable} ${plexArabic.variable}`}>
       <body>
-        <div className="ds-announce">
-          Free delivery across the GCC on orders over AED 250 · Subscribe &amp; Save 15% on refills
-        </div>
+        <CartProvider>
+          <a className="ds-skip" href="#main">
+            {locale === "ar" ? "تخطَّ إلى المحتوى" : "Skip to content"}
+          </a>
 
-        <header>
-          <div className="ds-wrap ds-header-in">
-            <Link href="/" className="ds-logo" aria-label="Dr. Scent home">
-              DR <span>SCENT</span>
-              <small>PARIS · DUBAI · RIYADH</small>
-            </Link>
-
-            <nav className="ds-main" aria-label="Main">
-              <Link href="/">Home</Link>
-              <Link href="/shop">Shop</Link>
-              <Link href="/device">My Device</Link>
-              <Link href="/subscribe">Subscribe</Link>
-              <Link href="/loyalty">Loyalty</Link>
-            </nav>
-
-            <div className="ds-header-actions">
-              <RegionSelect regions={options} />
-              <button className="ds-lang-btn" aria-label="Switch language" title="Arabic — next milestone">
-                العربية
-              </button>
-              <Link href="/cart" className="ds-cart-btn" aria-label="Open cart">
-                🛍<span className="ds-cart-count">{count}</span>
-              </Link>
-            </div>
+          <div className="ds-announce">
+            <span>{t("announce.delivery")}</span>
+            <span className="ds-announce-dot" aria-hidden="true">
+              ·
+            </span>
+            <span>{t("announce.subscribe")}</span>
           </div>
-        </header>
 
-        {children}
-
-        <footer className="ds-section" style={{ borderTop: "1px solid var(--border)", paddingTop: 40 }}>
-          <div
-            className="ds-wrap"
-            style={{ display: "flex", gap: 24, flexWrap: "wrap", justifyContent: "space-between", color: "var(--muted)", fontSize: 13 }}
-          >
-            <div>
-              <div className="ds-logo" style={{ marginBottom: 10 }}>
+          <header>
+            <div className="ds-wrap ds-header-in">
+              <Link href="/" className="ds-logo" aria-label="Dr. Scent">
                 DR <span>SCENT</span>
-                <small>BREATHE OF JOY</small>
+                <small>PARIS · DUBAI · RIYADH</small>
+              </Link>
+
+              <HeaderNav items={navItems} />
+
+              <div className="ds-header-actions">
+                <RegionSelect regions={options} label={t("header.market")} />
+
+                <form action={setLocale} className="ds-lang-form">
+                  <input type="hidden" name="locale" value={other} />
+                  <button className="ds-lang-btn" aria-label={t("header.langLabel")} title={t("header.langLabel")}>
+                    {t("header.lang")}
+                  </button>
+                </form>
+
+                <Link href="/wishlist" className="ds-icon-btn ds-wish-link" aria-label={t("nav.wishlist")}>
+                  <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.7a4.1 4.1 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {wishlist.length > 0 && <span className="ds-cart-count ds-wish-count">{wishlist.length}</span>}
+                </Link>
+
+                <CartButton count={count} label={t("header.cart")} />
               </div>
-              <p>UAE · KSA · QATAR · KUWAIT · BAHRAIN · OMAN</p>
             </div>
-            <div style={{ display: "flex", gap: 32, flexWrap: "wrap" }}>
+          </header>
+
+          <main id="main">{children}</main>
+
+          <footer>
+            <div className="ds-wrap ds-footer-grid">
               <div>
-                <p className="ds-eyebrow" style={{ marginBottom: 8 }}>Shop</p>
-                {categories.slice(0, 5).map((c: { id: string; name: string; handle: string }) => (
-                  <p key={c.id}>
-                    <Link href={`/shop?cat=${c.handle}`}>{c.name}</Link>
-                  </p>
-                ))}
+                <div className="ds-logo">
+                  DR <span>SCENT</span>
+                  <small>{t("footer.tagline")}</small>
+                </div>
+                <p className="ds-footer-markets">{t("footer.markets")}</p>
+                <div className="ds-tech-strip">
+                  <span>Medusa v2</span>
+                  <span>Tabby · Tamara</span>
+                  <span>Click &amp; collect</span>
+                </div>
               </div>
+
               <div>
-                <p className="ds-eyebrow" style={{ marginBottom: 8 }}>Account</p>
-                <p><Link href="/device">My Device</Link></p>
-                <p><Link href="/subscribe">Subscribe &amp; Save</Link></p>
-                <p><Link href="/loyalty">Loyalty</Link></p>
-                <p><Link href="/cart">Cart</Link></p>
+                <h4>{t("footer.shop")}</h4>
+                <ul>
+                  {categories.slice(0, 5).map((c: { id: string; name: string; handle: string }) => (
+                    <li key={c.id}>
+                      <Link href={`/shop?cat=${c.handle}`}>{c.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h4>{t("footer.account")}</h4>
+                <ul>
+                  <li>
+                    <Link href="/device">{t("nav.device")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/subscribe">{t("nav.subscribe")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/loyalty">{t("nav.loyalty")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/wishlist">{t("nav.wishlist")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/cart">{t("nav.cart")}</Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4>{t("footer.help")}</h4>
+                <ul>
+                  <li>{t("footer.shipping")}</li>
+                  <li>{t("footer.warranty")}</li>
+                  <li>{t("footer.contact")}</li>
+                  <li>care@dr-scent.com</li>
+                </ul>
               </div>
             </div>
-          </div>
-        </footer>
+
+            <div className="ds-wrap ds-footer-base">
+              <span>
+                © {new Date().getFullYear()} Dr. Scent. {t("footer.rights")}
+              </span>
+              <span>{t("footer.built")}</span>
+            </div>
+          </footer>
+
+          <TabBar
+            items={tabs}
+            count={count}
+            labels={{
+              home: t("nav.home"),
+              shop: t("nav.shop"),
+              device: t("nav.device"),
+              loyalty: t("nav.loyalty"),
+              cart: t("nav.cart"),
+            }}
+          />
+
+          <CartDrawer
+            lines={lines}
+            currency={currency}
+            copy={{
+              title: t("drawer.title"),
+              empty: t("drawer.empty"),
+              emptySub: t("drawer.emptySub"),
+              browse: t("drawer.browse"),
+              subtotal: t("drawer.subtotal"),
+              checkout: t("drawer.checkout"),
+              viewCart: t("drawer.viewCart"),
+              freeFrom: t("drawer.freeFrom"),
+              freeEarned: t("drawer.freeEarned"),
+              remove: t("drawer.remove"),
+              close: t("drawer.close"),
+              qty: t("qty.label"),
+            }}
+          />
+
+          <Reveal />
+        </CartProvider>
       </body>
     </html>
   )

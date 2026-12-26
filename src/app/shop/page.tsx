@@ -1,9 +1,19 @@
 import Link from "next/link"
 import { getActiveRegion } from "@/lib/region"
 import { getCategories, getCategoryByHandle, listProducts, getGlobalReviews } from "@/lib/catalog"
+import { getLocale, translator } from "@/lib/i18n"
+import { getWishlist } from "@/lib/wishlist"
 import { ProductCard } from "@/components/ProductCard"
 
 export const instant = false
+
+const CATEGORY_AR: Record<string, string> = {
+  "aroma-oil": "زيوت عطرية",
+  diffuser: "أجهزة تعطير",
+  "fabric-spray": "معطرات أقمشة",
+  "humidifier-oil": "زيوت مرطبات",
+  aerosol: "معطرات جوية",
+}
 
 export default async function ShopPage({
   searchParams,
@@ -11,8 +21,10 @@ export default async function ShopPage({
   searchParams: Promise<{ cat?: string; sort?: string }>
 }) {
   const { cat, sort } = await searchParams
-  const region = await getActiveRegion()
+  const [locale, region, wishlist] = await Promise.all([getLocale(), getActiveRegion(), getWishlist()])
+  const t = translator(locale)
   const currency = region.currency_code ?? "aed"
+  const saved = new Set(wishlist)
 
   const [categories, active, reviews] = await Promise.all([
     getCategories(),
@@ -28,25 +40,34 @@ export default async function ShopPage({
     products = [...products].sort((a, b) => (sort === "low" ? amount(a) - amount(b) : amount(b) - amount(a)))
   }
 
+  const name = (c: { name: string; handle: string }) => (locale === "ar" ? (CATEGORY_AR[c.handle] ?? c.name) : c.name)
+  const keep = (nextSort?: string) => {
+    const q = new URLSearchParams()
+    if (active) q.set("cat", active.handle)
+    if (nextSort) q.set("sort", nextSort)
+    const s = q.toString()
+    return s ? `/shop?${s}` : "/shop"
+  }
+
   return (
-    <div className="ds-section" style={{ paddingTop: 40 }}>
+    <div className="ds-section" style={{ paddingBlockStart: 34 }}>
       <div className="ds-wrap">
         <div className="ds-sec-head">
           <div>
-            <p className="ds-eyebrow">{active ? active.name : "The collection"}</p>
-            <h2>{active ? active.name : "All fragrances"}</h2>
-            <p style={{ color: "var(--muted)", fontSize: 14, marginTop: 6 }}>
-              {products.length} product{products.length === 1 ? "" : "s"} · priced in {currency.toUpperCase()}
+            <p className="ds-eyebrow">{active ? name(active) : t("sec.catalogue")}</p>
+            <h2>{active ? name(active) : t("sec.categories")}</h2>
+            <p>
+              {products.length} {t("sec.productsN")} · {currency.toUpperCase()}
             </p>
           </div>
           <Link className="ds-link-btn" href="/cart">
-            View cart →
+            {t("nav.cart")} <span aria-hidden="true">→</span>
           </Link>
         </div>
 
-        <div className="ds-chips" style={{ marginBottom: 18 }}>
+        <div className="ds-chips ds-chips-scroll" style={{ marginBlockEnd: 10 }}>
           <Link className={`ds-chip${!active ? " ds-active" : ""}`} href="/shop">
-            All
+            {t("sec.all")}
           </Link>
           {categories.map((c) => (
             <Link
@@ -54,38 +75,46 @@ export default async function ShopPage({
               className={`ds-chip${active?.id === c.id ? " ds-active" : ""}`}
               href={`/shop?cat=${c.handle}`}
             >
-              {c.name}
+              {name(c)}
             </Link>
           ))}
         </div>
 
-        <div className="ds-chips" style={{ marginBottom: 26, gap: 8 }}>
-          <Link className={`ds-chip${!sort ? " ds-active" : ""}`} href={active ? `/shop?cat=${active.handle}` : "/shop"}>
-            Featured
+        <div className="ds-chips" style={{ marginBlockEnd: 24 }}>
+          <Link className={`ds-chip${!sort ? " ds-active" : ""}`} href={keep()}>
+            {locale === "ar" ? "مميز" : "Featured"}
           </Link>
-          <Link
-            className={`ds-chip${sort === "low" ? " ds-active" : ""}`}
-            href={`/shop?${active ? `cat=${active.handle}&` : ""}sort=low`}
-          >
-            Price ↑
+          <Link className={`ds-chip${sort === "low" ? " ds-active" : ""}`} href={keep("low")}>
+            {locale === "ar" ? "السعر ↑" : "Price ↑"}
           </Link>
-          <Link
-            className={`ds-chip${sort === "high" ? " ds-active" : ""}`}
-            href={`/shop?${active ? `cat=${active.handle}&` : ""}sort=high`}
-          >
-            Price ↓
+          <Link className={`ds-chip${sort === "high" ? " ds-active" : ""}`} href={keep("high")}>
+            {locale === "ar" ? "السعر ↓" : "Price ↓"}
           </Link>
         </div>
 
         {products.length ? (
-          <div className="ds-grid ds-cols4">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} currency={currency} rating={reviews.by_product?.[p.id]} />
+          <div className="ds-grid ds-cols4 ds-grid-cards" data-reveal-group="">
+            {products.map((p, i) => (
+              <ProductCard
+                key={p.id}
+                product={p}
+                currency={currency}
+                rating={reviews.by_product?.[p.id]}
+                saved={saved.has(p.handle)}
+                t={t}
+                priority={i < 4}
+              />
             ))}
           </div>
         ) : (
-          <div className="ds-panel">
-            <p>Nothing in this collection yet.</p>
+          <div className="ds-empty ds-empty-wide">
+            <div className="ds-big" aria-hidden="true">
+              ✧
+            </div>
+            <h4>{locale === "ar" ? "لا يوجد شيء في هذه المجموعة بعد" : "Nothing in this collection yet"}</h4>
+            <Link className="ds-btn ds-btn-ghost" href="/shop">
+              {t("sec.all")}
+            </Link>
           </div>
         )}
       </div>

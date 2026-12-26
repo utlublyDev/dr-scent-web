@@ -12,7 +12,7 @@ import { getRegions } from "./data"
  * wrong one.
  */
 export async function setRegion(formData: FormData) {
-  const regionId = String(formData.get("region_id") ?? "")
+  const regionId = String(formData.get("region_id") ?? formData.get("region") ?? "")
   const regions = await getRegions()
   const target = regions.find((r) => r.id === regionId || r.currency_code === regionId.toLowerCase())
   if (!target) redirect("/")

@@ -48,6 +48,8 @@ export type CartItem = {
   product_title?: string | null
   variant_title?: string | null
   variant?: { title?: string | null } | null
+  product?: { id?: string; handle?: string; title?: string } | null
+  metadata?: Record<string, unknown> | null
   quantity: number
   unit_price?: number | null
 }
