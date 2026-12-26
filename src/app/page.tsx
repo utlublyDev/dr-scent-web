@@ -84,7 +84,7 @@ export default async function Home() {
                 </span>
               </div>
               <div className="ds-proof">
-                <b>&lt; 60s</b>
+                <b>{t("hero.proofTime")}</b>
                 <span>{t("hero.proofPairing")}</span>
               </div>
               <div className="ds-proof">
@@ -132,7 +132,9 @@ export default async function Home() {
               />
               <p className="ds-price ds-hero-price">{money(featuredPrice, currency)}</p>
               {typeof featuredPrice === "number" && (
-                <p className="ds-sub-note">4 × {money(payIn4(featuredPrice), currency)} · Tabby</p>
+                <p className="ds-sub-note">
+                <bdi>4 × {money(payIn4(featuredPrice), currency)}</bdi> · Tabby
+              </p>
               )}
               {featured && (
                 <Link className="ds-btn ds-btn-gold ds-btn-block" href={`/product/${featured.handle}`}>

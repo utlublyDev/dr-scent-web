@@ -131,7 +131,9 @@ export default async function ProductPage({
             )}
           </div>
           {typeof price === "number" && (
-            <p className="ds-sub-note">4 × {money(payIn4(price), currency)} · Tabby · Tamara</p>
+            <p className="ds-sub-note">
+              <bdi>4 × {money(payIn4(price), currency)}</bdi> · Tabby · Tamara
+            </p>
           )}
 
           <PdpBuy

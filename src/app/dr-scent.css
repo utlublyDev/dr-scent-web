@@ -2839,7 +2839,55 @@ body > footer li a:hover {
   unicode-bidi: isolate;
 }
 
+/* Arabic display type.
+ *
+ * globals.css already carries an Arabic guard for h1/h2/h3 (tracking 0, leading 1.25), but it is
+ * imported *before* this file and its `[dir="rtl"] h1` has exactly the same specificity as
+ * `.ds-hero h1` — so the Latin display values here won on source order and the guard never fired.
+ * Two damage lines from that:
+ *   · letter-spacing: -0.03em at 76px = -2.28px squeezed into a *connected* script, which pulls
+ *     the joins shut (Arabic must never be tracked, negative or positive);
+ *   · line-height: 1.02 on IBM Plex Sans Arabic, whose ascent/descent are far taller than Inter's:
+ *     the ink of line 2 started 37px above the ink of line 1 on desktop and 18px on a 390px phone,
+ *     i.e. the two headline lines physically overlapped.
+ * And weight 900 does not exist in IBM Plex Sans Arabic (Google ships 400–700), so the headline was
+ * being faux-bolded by the browser on top of all that. 700 is the real heaviest cut.
+ */
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4 {
+  letter-spacing: 0;
+  line-height: 1.26;
+  font-weight: 700;
+}
+
+[dir="rtl"] .ds-hero h1 {
+  font-size: clamp(36px, 6.4vw, 66px);
+  line-height: 1.24;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+
+/* Arabic glyphs are wider per character than Latin at the same size: a 7-letter Arabic word was
+   filling the whole 575px copy column at 76px. The hero also needed its side bearings back.
+   (The RTL gradient for this same line is below, in one place.) */
+
+/* A "play / go" triangle has to point along the reading direction, so in RTL it is mirrored:
+   unmirrored it sat on the leading edge pointing back into the label. */
+[dir="rtl"] .ds-play {
+  transform: scaleX(-1);
+}
+
+/* Payment split ("4 × AED 4.99 · Tabby") is a Latin numeric run inside an RTL paragraph; unbounded
+   bidi reordered it to "AED 4.99 · Tabby × 4". Isolating the run keeps the arithmetic readable. */
+[dir="rtl"] .ds-sub-note bdi {
+  unicode-bidi: isolate;
+}
+
 [dir="rtl"] .ds-hero h1 em {
+  display: inline-block;
+  padding-inline-end: 0.08em;
   background: linear-gradient(300deg, var(--gold-l), var(--gold) 62%, #9a7a1a);
   -webkit-background-clip: text;
   background-clip: text;
@@ -3597,9 +3645,19 @@ body > footer li a:hover {
 }
 
 @media (max-width: 560px) {
-  .ds-timeline li {
-    grid-template-columns: 18px 1fr;
-    row-gap: 2px;
+  .ds-hero-proof {
+    gap: 16px;
+    margin-block-start: 28px;
+  }
+
+  /* Arabic proof values are phrases ("أقل من دقيقة"), not three characters like "< 60s": at 20px
+     the middle cell broke into three lines. 18px + a tighter rule keeps every value on one line. */
+  [dir="rtl"] .ds-proof {
+    padding-inline-end: 12px;
+  }
+
+  [dir="rtl"] .ds-proof b {
+    font-size: 17px;
   }
 
   .ds-timeline small {
