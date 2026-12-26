@@ -4,6 +4,7 @@ import { medusa } from "@/lib/medusa"
 import { getLocale, translator } from "@/lib/i18n"
 import { artFor } from "@/components/ProductStage"
 import { deliveryBadge, deliveryKey, deliveryLabel, deliveryTimeline } from "@/lib/order-state"
+import { invoiceNumber, paymentState, providerLabel } from "@/lib/invoice"
 
 // live commerce data — never prerender (Next 16 cacheComponents)
 export const instant = false
@@ -38,6 +39,13 @@ type Order = {
   fulfillment_status?: string | null
   payment_status?: string | null
   fulfillments?: { packed_at?: string | null; shipped_at?: string | null; delivered_at?: string | null }[] | null
+  payment_collections?:
+    | {
+        status?: string | null
+        amount?: number | null
+        payments?: { amount?: number | null; provider_id?: string | null; captured_at?: string | null }[] | null
+      }[]
+    | null
   item_subtotal?: number | null
   shipping_total?: number | null
   tax_total?: number | null
@@ -51,9 +59,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   let order: Order | null = null
   try {
-    const res = await medusa.client.fetch<{ order: Order }>(`/store/orders/${id}?fields=*fulfillments`, {
-      method: "GET",
-    })
+    const res = await medusa.client.fetch<{ order: Order }>(
+      `/store/orders/${id}?fields=*fulfillments,*payment_collections,*payment_collections.payments,*shipping_methods`,
+      { method: "GET" }
+    )
     order = res.order ?? null
   } catch {
     order = null
@@ -75,6 +84,24 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         year: "numeric",
       })
     : null
+
+  const payState = paymentState(order)
+  const payLabel =
+    payState === "paid"
+      ? locale === "ar"
+        ? "مدفوع"
+        : "Paid"
+      : payState === "authorized"
+        ? locale === "ar"
+          ? "مُصرّح (لم يُحصّل)"
+          : "Authorized (not captured)"
+        : payState === "void"
+          ? locale === "ar"
+            ? "ملغى"
+            : "Void"
+          : locale === "ar"
+            ? "قيد الدفع"
+            : "Awaiting payment"
 
   const state = deliveryKey(order)
   const timeline = deliveryTimeline(order)
@@ -210,10 +237,30 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </p>
             <p className="ds-muted">{order.email ?? ""}</p>
           </div>
+          <div>
+            <span className="ds-eyebrow">{locale === "ar" ? "الدفع" : "Payment"}</span>
+            <p>
+              <b>{payLabel}</b>
+              <br />
+              <span className="ds-muted">
+                {providerLabel((order.payment_collections ?? [])[0]?.payments?.[0]?.provider_id)}
+              </span>
+            </p>
+            <p className="ds-muted">
+              {paymentState(order) === "paid"
+                ? locale === "ar"
+                  ? "المبلغ مسدد بالكامل"
+                  : "Paid in full"
+                : `${locale === "ar" ? "مُصرّح بمبلغ" : "Authorized"} ${fmt((order.payment_collections ?? [])[0]?.amount ?? order.total)}`}
+            </p>
+          </div>
         </div>
 
         <div className="ds-order-actions">
-          <Link className="ds-btn ds-btn-gold" href="/shop">
+          <Link className="ds-btn ds-btn-gold" href={`/order/${order.id}/invoice`}>
+            {locale === "ar" ? "الفاتورة" : "Invoice"} · {invoiceNumber(order)}
+          </Link>
+          <Link className="ds-btn ds-btn-ghost" href="/shop">
             {t("order.keep")}
           </Link>
           <Link className="ds-btn ds-btn-ghost" href="/orders">

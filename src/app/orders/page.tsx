@@ -92,6 +92,9 @@ export default async function OrdersPage() {
               <Link className="ds-btn ds-btn-ghost ds-order-row-btn" href={`/order/${o.id}`}>
                 {ar ? "عرض" : "View"}
               </Link>
+              <Link className="ds-inv-link" href={`/order/${o.id}/invoice`}>
+                {ar ? "الفاتورة" : "Invoice"}
+              </Link>
             </li>
           ))}
         </ul>
