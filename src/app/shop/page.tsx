@@ -1,50 +1,94 @@
 import Link from "next/link"
-import { listProducts, lowestPrice, money } from "@/lib/data"
 import { getActiveRegion } from "@/lib/region"
-import { ProductMedia } from "@/components/ProductMedia"
+import { getCategories, getCategoryByHandle, listProducts, getGlobalReviews } from "@/lib/catalog"
+import { ProductCard } from "@/components/ProductCard"
 
 export const instant = false
 
-export default async function ShopPage() {
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cat?: string; sort?: string }>
+}) {
+  const { cat, sort } = await searchParams
   const region = await getActiveRegion()
-  const products = await listProducts(region.id, 48)
+  const currency = region.currency_code ?? "aed"
+
+  const [categories, active, reviews] = await Promise.all([
+    getCategories(),
+    cat ? getCategoryByHandle(cat) : Promise.resolve(null),
+    getGlobalReviews(),
+  ])
+
+  let products = await listProducts(region.id, { limit: 100, categoryId: active?.id })
+
+  if (sort === "low" || sort === "high") {
+    const amount = (p: (typeof products)[number]) =>
+      p.variants?.[0]?.calculated_price?.calculated_amount ?? 0
+    products = [...products].sort((a, b) => (sort === "low" ? amount(a) - amount(b) : amount(b) - amount(a)))
+  }
 
   return (
-    <div className="py-14">
-      <div className="flex items-baseline justify-between border-b border-[var(--color-line)] pb-6">
-        <h1 className="display text-3xl">The collection</h1>
-        <span className="eyebrow">
-          {region.name} · {region.currency_code.toUpperCase()}
-        </span>
-      </div>
+    <div className="ds-section" style={{ paddingTop: 40 }}>
+      <div className="ds-wrap">
+        <div className="ds-sec-head">
+          <div>
+            <p className="ds-eyebrow">{active ? active.name : "The collection"}</p>
+            <h2>{active ? active.name : "All fragrances"}</h2>
+            <p style={{ color: "var(--muted)", fontSize: 14, marginTop: 6 }}>
+              {products.length} product{products.length === 1 ? "" : "s"} · priced in {currency.toUpperCase()}
+            </p>
+          </div>
+          <Link className="ds-link-btn" href="/cart">
+            View cart →
+          </Link>
+        </div>
 
-      {products.length === 0 ? (
-        <p className="py-16 text-sm text-[var(--color-muted)]">Nothing published to this channel yet.</p>
-      ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((p) => (
-            <li key={p.id} className="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)]">
-              <Link href={`/product/${p.handle}`} className="group flex h-full flex-col p-7">
-                <ProductMedia
-                  src={p.thumbnail ?? p.images?.[0]?.url}
-                  alt={p.title}
-                  className="h-56 w-full"
-                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
-                />
-                <h2 className="mt-5 text-base font-medium group-hover:text-[var(--color-gold-soft)]">
-                  {p.title}
-                </h2>
-                {p.subtitle ? (
-                  <p className="mt-1 text-xs text-[var(--color-muted)]">{p.subtitle}</p>
-                ) : null}
-                <p className="mt-auto pt-4 text-sm text-[var(--color-gold)]">
-                  {money(lowestPrice(p), region.currency_code)}
-                </p>
-              </Link>
-            </li>
+        <div className="ds-chips" style={{ marginBottom: 18 }}>
+          <Link className={`ds-chip${!active ? " ds-active" : ""}`} href="/shop">
+            All
+          </Link>
+          {categories.map((c) => (
+            <Link
+              key={c.id}
+              className={`ds-chip${active?.id === c.id ? " ds-active" : ""}`}
+              href={`/shop?cat=${c.handle}`}
+            >
+              {c.name}
+            </Link>
           ))}
-        </ul>
-      )}
+        </div>
+
+        <div className="ds-chips" style={{ marginBottom: 26, gap: 8 }}>
+          <Link className={`ds-chip${!sort ? " ds-active" : ""}`} href={active ? `/shop?cat=${active.handle}` : "/shop"}>
+            Featured
+          </Link>
+          <Link
+            className={`ds-chip${sort === "low" ? " ds-active" : ""}`}
+            href={`/shop?${active ? `cat=${active.handle}&` : ""}sort=low`}
+          >
+            Price ↑
+          </Link>
+          <Link
+            className={`ds-chip${sort === "high" ? " ds-active" : ""}`}
+            href={`/shop?${active ? `cat=${active.handle}&` : ""}sort=high`}
+          >
+            Price ↓
+          </Link>
+        </div>
+
+        {products.length ? (
+          <div className="ds-grid ds-cols4">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} currency={currency} rating={reviews.by_product?.[p.id]} />
+            ))}
+          </div>
+        ) : (
+          <div className="ds-panel">
+            <p>Nothing in this collection yet.</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

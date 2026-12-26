@@ -1,111 +1,291 @@
 import Link from "next/link"
-import { listProducts, lowestPrice, money } from "@/lib/data"
 import { getActiveRegion } from "@/lib/region"
-import { ProductMedia } from "@/components/ProductMedia"
+import {
+  getAvailability,
+  getCategories,
+  getGlobalReviews,
+  listProducts,
+  lowestPrice,
+  money,
+  payIn4,
+} from "@/lib/catalog"
+import { ProductCard, Stars } from "@/components/ProductCard"
+import { Quiz } from "@/components/Quiz"
 
 export const instant = false
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ placed?: string }>
-}) {
-  const { placed } = await searchParams
+export default async function Home() {
   const region = await getActiveRegion()
-  const products = await listProducts(region.id, 8)
+  const currency = region.currency_code ?? "aed"
+
+  const [products, categories, reviews] = await Promise.all([
+    listProducts(region.id, { limit: 12 }),
+    getCategories(),
+    getGlobalReviews(),
+  ])
+
+  const featured = products[0]
+  const featuredVariant = featured?.variants?.[0]
+  const availability = featuredVariant ? await getAvailability(featuredVariant.id) : null
+  const featuredPrice = featured ? lowestPrice(featured) : null
+
+  const grid = products.slice(0, 4)
 
   return (
-    <div>
-      <section className="grid gap-12 py-20 md:grid-cols-[1.1fr_0.9fr] md:py-28">
-        <div>
-          <p className="eyebrow">Home fragrance · Smart diffusers</p>
-          <h1 className="display mt-5 text-5xl md:text-6xl">
-            Scent that arrives
-            <br />
-            before the doorbell.
-          </h1>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
-            Six markets, four locations, per-branch stock. Everything you are about to see is served
-            by a live Medusa backend — regions, currencies, pricing and availability are real.
-          </p>
-          <div className="mt-9 flex items-center gap-4">
-            <Link
-              href="/shop"
-              className="border border-[var(--color-gold)] px-6 py-3 text-xs tracking-[0.18em] uppercase text-[var(--color-gold)] transition hover:bg-[var(--color-gold)] hover:text-[var(--color-ink)]"
-            >
-              Enter the shop
-            </Link>
-            <span className="eyebrow">
-              {region.name} · {region.currency_code.toUpperCase()}
-            </span>
-          </div>
-          {placed ? (
-            <p className="mt-6 text-sm text-[var(--color-gold-soft)]">Order placed — thank you.</p>
-          ) : null}
-        </div>
-
-        <div className="relative min-h-[280px] border border-[var(--color-line)] bg-[var(--color-surface)]">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--color-gold)] to-transparent opacity-70" />
-          <div className="flex h-full flex-col justify-between p-7">
-            <span className="eyebrow">Now shipping</span>
-            <div className="space-y-3 text-sm text-[var(--color-muted)]">
-              <Row label="Markets" value="6 GCC regions" />
-              <Row label="Warehouses" value="Dubai DC · Riyadh DC" />
-              <Row label="Ring-fenced" value="Marketplace buffer" />
-              <Row label="Availability" value="Per channel, per location" />
-            </div>
-            <p className="text-xs text-[var(--color-muted)]">
-              Prices and stock below come from the Medusa Store API on :9000.
+    <>
+      {/* ---------------- HERO ---------------- */}
+      <div className="ds-hero">
+        <div className="ds-wrap ds-hero-grid">
+          <div>
+            <p className="ds-eyebrow">Smart scenting, reimagined</p>
+            <h1>
+              <span>Your space,</span>
+              <br />
+              <em>signature scent.</em>
+            </h1>
+            <p className="ds-sub">
+              Pair in under 60 seconds, spray from your phone, and never run dry — refills arrive
+              before you need them, across all six GCC markets.
             </p>
+            <div className="ds-hero-ctas">
+              <Link className="ds-btn ds-btn-gold" href="/shop">
+                Shop bestsellers
+              </Link>
+              <Link className="ds-btn ds-btn-ghost" href="/device">
+                ▶ Try Spray Now
+              </Link>
+            </div>
+            <div className="ds-hero-proof">
+              <div className="ds-proof">
+                <b>{reviews.summary.average ? `${reviews.summary.average} ★` : "— ★"}</b>
+                <span>
+                  {reviews.summary.count
+                    ? `${reviews.summary.count} reviews from our customers`
+                    : "Be the first to review"}
+                </span>
+              </div>
+              <div className="ds-proof">
+                <b>&lt; 60s</b>
+                <span>QR pairing, no password</span>
+              </div>
+              <div className="ds-proof">
+                <b>6</b>
+                <span>GCC regions, one account</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="ds-hero-visual">
+            <div className="ds-hero-ring" />
+            {availability?.locations?.[0] && (
+              <div className="ds-float-chip ds-fc1">
+                🟢 <span>{availability.locations[0].name} · In stock</span>
+                <small>
+                  {availability.locations[0].available} available
+                  {availability.locations[0].pickup ? " · click &amp; collect" : ""}
+                </small>
+              </div>
+            )}
+
+            <div className="ds-hero-card">
+              <div className="ds-art">
+                {featured?.thumbnail ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="ds-art-img" src={featured.thumbnail} alt={featured.title} />
+                ) : null}
+              </div>
+              <h3>{featured?.title ?? "Dr. Scent"}</h3>
+              <div className="ds-stars">
+                ★★★★★{" "}
+                <span style={{ color: "var(--muted)", letterSpacing: 0 }}>
+                  {reviews.summary.average || "—"} ({reviews.summary.count})
+                </span>
+              </div>
+              <p className="ds-price">{money(featuredPrice, currency)}</p>
+              {featured && (
+                <Link className="ds-btn ds-btn-gold ds-btn-block" href={`/product/${featured.handle}`}>
+                  View product
+                </Link>
+              )}
+            </div>
+
+            <div className="ds-float-chip ds-fc2">
+              📦 <span>Free GCC delivery</span>
+              <small>On orders over AED 250</small>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <section className="border-t border-[var(--color-line)] py-14">
-        <div className="mb-8 flex items-baseline justify-between">
-          <h2 className="display text-2xl">Selected scents</h2>
-          <Link
-            href="/shop"
-            className="text-xs tracking-[0.18em] uppercase text-[var(--color-muted)] hover:text-[var(--color-gold)]"
-          >
-            All products
-          </Link>
-        </div>
+      {/* ---------------- BESTSELLERS ---------------- */}
+      <div className="ds-section" style={{ paddingTop: 8 }}>
+        <div className="ds-wrap">
+          <div className="ds-sec-head">
+            <div>
+              <p className="ds-eyebrow">The catalogue</p>
+              <h2>Loved across the Gulf</h2>
+            </div>
+            <Link className="ds-link-btn" href="/shop">
+              View all →
+            </Link>
+          </div>
 
-        {products.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted)]">No products published to the App channel yet.</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((p) => (
-              <li key={p.id} className="rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)]">
-                <Link href={`/product/${p.handle}`} className="group block p-6">
-                  <ProductMedia
-                    src={p.thumbnail ?? p.images?.[0]?.url}
-                    alt={p.title}
-                    className="h-40 w-full"
-                    sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
-                  />
-                  <h3 className="mt-4 text-sm font-medium group-hover:text-[var(--color-gold-soft)]">
-                    {p.title}
-                  </h3>
-                  <p className="mt-1 text-sm text-[var(--color-gold)]">
-                    {money(lowestPrice(p), region.currency_code)}
-                  </p>
-                </Link>
-              </li>
+          <div className="ds-chips" style={{ marginBottom: 24 }}>
+            <Link className="ds-chip ds-active" href="/shop">
+              All
+            </Link>
+            {categories.map((c) => (
+              <Link key={c.id} className="ds-chip" href={`/shop?cat=${c.handle}`}>
+                {c.name}
+              </Link>
             ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  )
-}
+          </div>
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between border-b border-[var(--color-line-soft)] pb-2">
-      <span className="text-xs uppercase tracking-[0.14em] text-[var(--color-muted)]">{label}</span>
-      <span className="text-[var(--color-text)]">{value}</span>
-    </div>
+          <div className="ds-grid ds-cols4">
+            {grid.map((p) => (
+              <ProductCard key={p.id} product={p} currency={currency} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ---------------- SCENT FINDER ---------------- */}
+      <div className="ds-section" style={{ paddingTop: 0 }}>
+        <div className="ds-wrap">
+          <Quiz categories={categories.map((c) => ({ handle: c.handle, name: c.name }))} />
+        </div>
+      </div>
+
+      {/* ---------------- SUBSCRIBE + COLLECT ---------------- */}
+      <div className="ds-section" style={{ paddingTop: 0 }}>
+        <div className="ds-wrap ds-split">
+          <div className="ds-panel">
+            <p className="ds-eyebrow">Never run dry</p>
+            <h2 style={{ fontSize: 28, margin: "8px 0 12px" }}>Save 15% on refills</h2>
+            <p style={{ color: "var(--muted)", marginBottom: 20 }}>
+              Subscribe to the oil your device already loves and we ship it before the bottle runs
+              out. Pause, skip or cancel from your account — no calls, no fees.
+            </p>
+            <ul className="ds-feature-list">
+              <li><span className="ds-tick">✓</span><span>15% off every refill, automatically</span></li>
+              <li><span className="ds-tick">✓</span><span>Free delivery in all six GCC markets</span></li>
+              <li><span className="ds-tick">✓</span><span>Swap scents any time</span></li>
+            </ul>
+            <Link className="ds-btn ds-btn-gold" href="/subscribe" style={{ marginTop: 18 }}>
+              Start a subscription
+            </Link>
+          </div>
+
+          <div className="ds-panel">
+            <p className="ds-eyebrow">Click &amp; collect today</p>
+            <h2 style={{ fontSize: 28, margin: "8px 0 12px" }}>Live stock, real stores</h2>
+            <p style={{ color: "var(--muted)", marginBottom: 16 }}>
+              {featured?.title ?? "This product"} — availability straight from the inventory ledger.
+            </p>
+            <div className="ds-stock-list">
+              {(availability?.locations ?? []).map((l) => (
+                <div className="ds-stock-row" key={l.id}>
+                  <span className="ds-pin">📍</span>
+                  <div>
+                    <b>{l.name}</b>
+                    <small>
+                      {l.city ?? "—"} · {l.pickup ? "Collect in store" : "Ships from warehouse"}
+                    </small>
+                  </div>
+                  <span className="ds-end">
+                    <span className={`ds-dot ${l.available > 0 ? "ds-g" : ""}`} />
+                    {l.available > 0 ? `${l.available} in stock` : "Out of stock"}
+                  </span>
+                </div>
+              ))}
+              {!availability?.locations?.length && (
+                <p style={{ color: "var(--muted)" }}>Stock is not tracked for this item yet.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------------- REVIEWS ---------------- */}
+      <div className="ds-section" style={{ paddingTop: 0 }}>
+        <div className="ds-wrap">
+          <div className="ds-sec-head">
+            <div>
+              <p className="ds-eyebrow">Social proof</p>
+              <h2>Rated by the Gulf</h2>
+            </div>
+          </div>
+
+          <div className="ds-split">
+            <div className="ds-panel">
+              <p className="ds-eyebrow">Overall</p>
+              <div className="ds-rating-summary">
+                <div className="ds-big-score">{reviews.summary.average || "—"}</div>
+                <div>
+                  <Stars value={reviews.summary.average || 0} showValue={false} />
+                  <p style={{ color: "var(--muted)", fontSize: 13 }}>
+                    {reviews.summary.count} published review{reviews.summary.count === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
+              <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 14 }}>
+                Every review below is a real row in the reviews table; verified badges mean the
+                reviewer&apos;s email matched a real order for that product.
+              </p>
+            </div>
+
+            <div className="ds-review-grid">
+              {reviews.latest.slice(0, 4).map((r) => (
+                <div className="ds-review" key={r.id}>
+                  <Stars value={r.rating} showValue={false} />
+                  {r.title && <b style={{ display: "block", marginTop: 8 }}>{r.title}</b>}
+                  {r.body && <p>{r.body}</p>}
+                  <div className="ds-review-who">
+                    <span className="ds-avatar">{r.customer_name.slice(0, 1).toUpperCase()}</span>
+                    <b>{r.customer_name}</b>
+                    <span>{r.verified_purchase ? "Verified purchase" : "Customer review"}</span>
+                  </div>
+                </div>
+              ))}
+              {!reviews.latest.length && (
+                <div className="ds-review">
+                  <p>No reviews published yet — the first one will appear here.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------------- CATEGORIES ---------------- */}
+      <div className="ds-section" style={{ paddingTop: 0, paddingBottom: 64 }}>
+        <div className="ds-wrap">
+          <div className="ds-sec-head">
+            <div>
+              <p className="ds-eyebrow">Browse</p>
+              <h2>Diffusers, oils &amp; refills</h2>
+            </div>
+          </div>
+          <div className="ds-grid ds-cols4">
+            {categories.map((c) => {
+              const count = products.filter(
+                (p) =>
+                  ((p as unknown as { metadata?: { category?: string } }).metadata?.category ?? "")
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")
+                    .includes(c.handle.replace(/-/g, "-").split("-")[0])
+              ).length
+              return (
+                <Link key={c.id} className="ds-card" href={`/shop?cat=${c.handle}`} style={{ padding: 24 }}>
+                  <h3 style={{ fontSize: 18, marginBottom: 6 }}>{c.name}</h3>
+                  <p className="ds-notes">{count} products in this catalogue page</p>
+                  <span className="ds-link-btn">Shop →</span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </>
   )
 }

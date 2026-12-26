@@ -41,19 +41,30 @@ async function ensureCart(): Promise<Cart> {
   return created.cart
 }
 
-export async function addToCart(variantId: string, quantity = 1) {
+export async function addToCart(variantId: string, quantity = 1, metadata?: Record<string, unknown>) {
   const cart = await ensureCart()
-  await medusa.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity })
+  await medusa.store.cart.createLineItem(cart.id, {
+    variant_id: variantId,
+    quantity,
+    ...(metadata ? { metadata } : {}),
+  })
   revalidatePath("/cart")
   redirect("/cart")
 }
 
-/** Form-action wrapper so a Client Component (variant picker) can submit without importing logic. */
+/** Form-action wrapper so a Client Component (variant picker / PDP buy box) can submit. */
 export async function addToCartFromForm(formData: FormData) {
   const variantId = String(formData.get("variant_id") ?? "")
   const quantity = Number(formData.get("quantity") ?? 1)
+  const plan = String(formData.get("plan") ?? "once")
   if (!variantId) throw new Error("variant_id missing")
-  await addToCart(variantId, quantity > 0 ? quantity : 1)
+
+  // Subscribe & Save: the cadence is recorded on the line item so fulfilment and billing can act on it.
+  // Recurring charging itself arrives with the payment provider integration.
+  const metadata =
+    plan === "subscribe" ? { subscription: "monthly", savings: "15%" } : undefined
+
+  await addToCart(variantId, quantity > 0 ? quantity : 1, metadata)
 }
 
 export async function updateLineItem(lineId: string, quantity: number) {

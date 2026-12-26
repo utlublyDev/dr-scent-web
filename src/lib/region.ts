@@ -1,7 +1,12 @@
 import { cookies } from "next/headers"
 import { REGION_COOKIE } from "./cookies"
-import { getRegion } from "./data"
+import { getRegion, getRegions as fetchRegions } from "./data"
 import type { Region } from "./types"
+
+/** All markets on this backend (the header selector's option list). */
+export async function getRegions(): Promise<Region[]> {
+  return fetchRegions()
+}
 
 /**
  * The active market. The choice lives in a cookie so every Server Component reads the same value;
