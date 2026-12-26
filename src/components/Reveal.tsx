@@ -3,71 +3,58 @@
 import { useEffect } from "react"
 
 /**
- * Entrance motion: GSAP + ScrollTrigger, loaded only in the browser.
+ * Entrance motion for scroll-revealed content.
  *
- * Rules from the brief: transform/opacity only (60fps), 600ms hero / 80ms stagger on scroll, and
- * nothing at all when the visitor asked for reduced motion. If the GSAP chunk fails to load the
- * page still renders — the elements are never left invisible.
+ * History: this used GSAP's ScrollTrigger.batch, which sets `opacity: 0` and then waits for a
+ * trigger computed from the document height at mount. When images or fonts changed that height,
+ * the trigger never fired and whole card rails stayed invisible (a wishlist with two products
+ * showed one and a half). Any effect that can leave content hidden is a bug, so the reveal is now
+ * an IntersectionObserver: elements are hidden only after JS has confirmed it can observe them,
+ * the observer reports already-visible targets immediately, and a guard timer restores anything
+ * that is still hidden (e.g. a background tab that never composites).
+ *
+ * Motion stays transform/opacity only, and is skipped entirely for reduced-motion users.
  */
 export function Reveal() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     if (reduced) return
 
-    let ctx: { revert: () => void } | null = null
-    let cancelled = false
+    const groups = Array.from(document.querySelectorAll("[data-reveal-group]"))
+    const singles = Array.from(document.querySelectorAll("[data-reveal-single]"))
+    const targets = [...groups.flatMap((g) => Array.from(g.querySelectorAll("[data-reveal]"))), ...singles]
+    if (!targets.length || typeof IntersectionObserver === "undefined") return
 
-    ;(async () => {
-      try {
-        const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
-          import("gsap"),
-          import("gsap/ScrollTrigger"),
-        ])
-        if (cancelled) return
-        gsap.registerPlugin(ScrollTrigger)
+    // stagger within each group, so a rail cascades instead of popping in as a block
+    targets.forEach((el) => {
+      const group = el.closest("[data-reveal-group]")
+      const index = group ? Array.from(group.querySelectorAll("[data-reveal]")).indexOf(el) : 0
+      ;(el as HTMLElement).style.setProperty("--reveal-delay", `${Math.min(index, 5) * 70}ms`)
+      el.classList.add("ds-reveal-init")
+    })
 
-        ctx = gsap.context(() => {
-          // the hero is a pure-CSS animation (see dr-scent.css) so it can never be left hidden
-          const batches = document.querySelectorAll("[data-reveal-group]")
-          batches.forEach((group) => {
-            const items = group.querySelectorAll("[data-reveal]")
-            if (!items.length) return
-            gsap.set(items, { opacity: 0, y: 18 })
-            ScrollTrigger.batch(items, {
-              start: "top 88%",
-              once: true,
-              onEnter: (els) =>
-                gsap.to(els, {
-                  opacity: 1,
-                  y: 0,
-                  duration: 0.55,
-                  ease: "power2.out",
-                  stagger: 0.08,
-                  clearProps: "transform",
-                }),
-            })
-          })
-
-          const singles = document.querySelectorAll("[data-reveal-single]")
-          singles.forEach((el) => {
-            gsap.from(el, {
-              opacity: 0,
-              y: 22,
-              duration: 0.6,
-              ease: "power3.out",
-              clearProps: "all",
-              scrollTrigger: { trigger: el, start: "top 88%", once: true },
-            })
-          })
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          entry.target.classList.add("ds-reveal-in")
+          io.unobserve(entry.target)
         })
-      } catch {
-        /* no GSAP, no motion — content is visible by default */
-      }
-    })()
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
+    )
+    targets.forEach((el) => io.observe(el))
+
+    // safety net: never leave content hidden, whatever the observer does
+    const guard = window.setTimeout(() => {
+      targets.forEach((el) => {
+        if (!el.classList.contains("ds-reveal-in")) el.classList.add("ds-reveal-in")
+      })
+    }, 2500)
 
     return () => {
-      cancelled = true
-      ctx?.revert()
+      window.clearTimeout(guard)
+      io.disconnect()
     }
   }, [])
 
