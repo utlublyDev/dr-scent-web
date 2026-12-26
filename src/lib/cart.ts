@@ -7,6 +7,7 @@ import { medusa } from "./medusa"
 import { getActiveRegion } from "./region"
 import { CART_COOKIE } from "./cookies"
 import type { Cart } from "./types"
+import { rememberOrder } from "./orders"
 
 // NB: line items already carry product_handle / product_title / variant_title / thumbnail.
 // `+items.product.handle` is not a valid expansion and silently yields nothing.
@@ -170,5 +171,7 @@ export async function checkout(formData: FormData) {
   revalidatePath("/cart")
 
   const orderId = res.order?.id
+  // keep the order in this device's history before leaving the page
+  if (orderId) await rememberOrder(orderId)
   redirect(orderId ? `/order/${orderId}` : "/?placed=1")
 }

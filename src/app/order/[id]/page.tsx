@@ -167,8 +167,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <Link className="ds-btn ds-btn-gold" href="/shop">
             {t("order.keep")}
           </Link>
-          <Link className="ds-btn ds-btn-ghost" href="/device">
-            {t("order.track")}
+          <Link className="ds-btn ds-btn-ghost" href="/orders">
+            {locale === "ar" ? "كل الطلبات" : "All orders"}
           </Link>
         </div>
       </div>
