@@ -7,24 +7,28 @@
 --------------------------------------------------------------------------- */
 
 :root {
-  --bg: #0b0b0f;
-  --surface: #17171f;
-  --surface2: #1f1f28;
-  --surface3: #262633;
-  --gold: #c9a227;
-  --gold-l: #e5c65b;
-  --gold-dim: rgba(201, 162, 39, 0.14);
-  --text: #ffffff;
-  --muted: #a7a7b3;
-  --faint: #747482;
-  --border: #2a2a35;
-  --success: #2ecc71;
-  --warning: #f5a623;
-  --danger: #e74c3c;
+  /* Light theme. Neutral greys (not cream) so it stays crisp rather than "editorial paper". */
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface2: #f4f4f5;
+  --surface3: #ededef;
+  --gold: #c9a227;          /* fill: buttons, badges — always paired with --ink-on-gold text */
+  --gold-l: #e0be4f;
+  --gold-ink: #7f6412;      /* gold as TEXT on light surfaces (5.2:1 on white) */
+  --gold-dim: rgba(201, 162, 39, 0.16);
+  --text: #14141a;
+  --muted: #5d5d68;
+  --faint: #6f6f79;
+  --border: #e3e3e7;
+  --success: #157347;
+  --warning: #8f5c08;
+  --danger: #a52a20;
+  --ink-on-gold: #141005;
+  --overlay: rgba(20, 20, 26, 0.32);
   --r-card: 24px;
   --r-btn: 16px;
   --r-input: 14px;
-  --shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --shadow: 0 18px 44px rgba(20, 20, 26, 0.10);
   --section-y: 64px;
   --tab-h: 62px;
 }
@@ -175,7 +179,7 @@ body > header {
   position: sticky;
   inset-block-start: 0;
   z-index: 60;
-  background: rgba(11, 11, 15, 0.86);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(16px);
   border-block-end: 1px solid var(--border);
 }
@@ -196,7 +200,7 @@ body > header {
 }
 
 .ds-logo span {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-logo small {
@@ -228,7 +232,7 @@ nav.ds-main a {
 }
 
 nav.ds-main a:hover {
-  color: #fff;
+  color: var(--text);
 }
 
 nav.ds-main a[aria-current="page"] {
@@ -246,7 +250,7 @@ nav.ds-main a[aria-current="page"] {
 .ds-region-select {
   background: var(--surface2);
   border: 1px solid var(--border);
-  color: #fff;
+  color: var(--text);
   border-radius: 999px;
   padding: 0 12px;
   height: 40px;
@@ -274,8 +278,8 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-lang-btn:hover {
-  border-color: var(--gold);
-  color: var(--gold-l);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
 }
 
 .ds-cart-btn,
@@ -295,8 +299,8 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-cart-btn:hover,
 .ds-wish-link:hover {
-  border-color: var(--gold);
-  color: var(--gold-l);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
 }
 
 .ds-cart-btn.ds-bump {
@@ -356,7 +360,7 @@ nav.ds-main a[aria-current="page"] {
   }
 
   .ds-region-select {
-    max-width: 92px;
+    max-width: 118px;
     padding: 0 6px;
     font-size: 11px;
     height: 38px;
@@ -391,7 +395,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-eyebrow {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.28em;
@@ -421,7 +425,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-link-btn {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 700;
   font-size: 14px;
   padding: 8px 4px;
@@ -464,13 +468,13 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-btn-ghost {
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
+  background: rgba(20, 20, 26, 0.03);
+  color: var(--text);
 }
 
 .ds-btn-ghost:hover {
-  border-color: var(--gold);
-  color: var(--gold-l);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
 }
 
 .ds-btn-block {
@@ -509,14 +513,14 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-chip:hover {
-  color: #fff;
-  border-color: var(--gold);
+  color: var(--text);
+  border-color: var(--gold-ink);
 }
 
 .ds-chip.ds-active {
   background: var(--gold);
   color: #141005;
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
 }
 
 .ds-chips {
@@ -554,7 +558,7 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-badge-gold {
   background: var(--gold-dim);
-  color: var(--gold-l);
+  color: var(--gold-ink);
   border: 1px solid rgba(201, 162, 39, 0.4);
 }
 
@@ -572,19 +576,19 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-badge-red {
   background: rgba(231, 76, 60, 0.12);
-  color: #ff8a7a;
+  color: var(--danger);
   border: 1px solid rgba(231, 76, 60, 0.35);
 }
 
 .ds-stars {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   letter-spacing: 2px;
   font-size: 13px;
   line-height: 1;
 }
 
 .ds-stars .ds-dim {
-  color: #3a3a48;
+  color: #d6d6dd;
 }
 
 /* ---------------------------------- hero ---------------------------------- */
@@ -593,8 +597,8 @@ nav.ds-main a[aria-current="page"] {
   overflow: hidden;
   padding-block: 40px 56px;
   background:
-    radial-gradient(900px 520px at 78% 6%, rgba(201, 162, 39, 0.18), transparent 62%),
-    radial-gradient(700px 500px at 6% 92%, rgba(120, 92, 190, 0.12), transparent 62%);
+    radial-gradient(900px 520px at 78% 6%, rgba(201, 162, 39, 0.10), transparent 62%),
+    radial-gradient(700px 500px at 6% 92%, rgba(20, 20, 26, 0.035), transparent 62%);
 }
 
 .ds-hero-grid {
@@ -616,7 +620,7 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-hero h1 em {
   font-style: normal;
-  background: linear-gradient(120deg, var(--gold-l), var(--gold) 62%, #9a7a1a);
+  background: linear-gradient(120deg, #b4881b, #8a6d14 62%, #6d5510);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -723,7 +727,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-hero-price {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 800;
   font-size: 19px;
   margin-block: 8px 4px;
@@ -735,7 +739,7 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-float-chip {
   position: absolute;
-  background: rgba(23, 23, 31, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 10px 14px;
@@ -843,7 +847,7 @@ nav.ds-main a[aria-current="page"] {
   max-block-size: 100%;
   object-fit: contain;
   object-position: center bottom;
-  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 14px 18px rgba(20, 20, 26, 0.18));
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -874,7 +878,7 @@ nav.ds-main a[aria-current="page"] {
   inset-inline-start: 50%;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(201, 162, 39, 0.22), rgba(201, 162, 39, 0.06) 62%, transparent 78%);
+  background: radial-gradient(closest-side, rgba(138, 109, 20, 0.13), rgba(138, 109, 20, 0.04) 62%, transparent 78%);
   filter: blur(2px);
   pointer-events: none;
 }
@@ -922,7 +926,7 @@ nav.ds-main a[aria-current="page"] {
 .ds-card:hover {
   transform: translateY(-4px);
   border-color: rgba(201, 162, 39, 0.5);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 40px rgba(20, 20, 26, 0.12);
 }
 
 .ds-card-art {
@@ -956,7 +960,7 @@ nav.ds-main a[aria-current="page"] {
   inset-block-start: 14px;
   inset-inline-start: 14px;
   z-index: 2;
-  background: rgba(11, 11, 15, 0.72);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(6px);
 }
 
@@ -968,25 +972,25 @@ nav.ds-main a[aria-current="page"] {
   height: 40px;
   min-height: 40px;
   border-radius: 50%;
-  background: rgba(11, 11, 15, 0.6);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--text);
   border: 1px solid var(--border);
   z-index: 3;
   transition: color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
 .ds-wish:hover {
-  color: var(--gold-l);
-  border-color: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold-ink);
   transform: scale(1.06);
 }
 
 .ds-wish.ds-on {
-  color: var(--gold-l);
-  border-color: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold-ink);
   background: rgba(201, 162, 39, 0.16);
 }
 
@@ -1009,7 +1013,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-card-body h3 a:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-notes {
@@ -1030,7 +1034,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-rating-row b {
-  color: #fff;
+  color: var(--text);
   font-size: 12.5px;
 }
 
@@ -1093,8 +1097,8 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-icon-btn:hover {
-  border-color: var(--gold);
-  color: var(--gold-l);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
 }
 
 /* ---------------------------------- panels -------------------------------- */
@@ -1165,7 +1169,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-quiz-side {
-  background: rgba(11, 11, 15, 0.45);
+  background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: 26px;
   padding: 22px;
@@ -1235,11 +1239,11 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-feature-list b {
-  color: #fff;
+  color: var(--text);
 }
 
 .ds-tick {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 900;
   flex: none;
 }
@@ -1284,7 +1288,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-review p {
-  color: #d8d8e0;
+  color: var(--muted);
   font-size: 14px;
   flex: 1;
 }
@@ -1491,7 +1495,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-empty h4 {
-  color: #fff;
+  color: var(--text);
   font-size: 17px;
 }
 
@@ -1502,7 +1506,7 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-empty .ds-big {
   font-size: 34px;
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-empty .ds-btn {
@@ -1514,7 +1518,7 @@ nav.ds-main a[aria-current="page"] {
 .ds-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(4, 4, 8, 0.72);
+  background: var(--overlay);
   backdrop-filter: blur(4px);
   z-index: 80;
   opacity: 0;
@@ -1586,8 +1590,8 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-drawer-close:hover {
-  border-color: var(--gold);
-  color: var(--gold-l);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
 }
 
 .ds-drawer-body {
@@ -1612,7 +1616,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-ship-copy b {
-  color: #fff;
+  color: var(--text);
 }
 
 .ds-ship-earned {
@@ -1720,7 +1724,7 @@ nav.ds-main a[aria-current="page"] {
 }
 
 .ds-remove {
-  color: #ff8a7a;
+  color: var(--danger);
   font-size: 12px;
   font-weight: 700;
   min-height: 34px;
@@ -1774,7 +1778,7 @@ nav.ds-main a[aria-current="page"] {
   inset-inline: 0;
   inset-block-end: 0;
   z-index: 70;
-  background: rgba(17, 17, 23, 0.94);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(16px);
   border-block-start: 1px solid var(--border);
   display: grid;
@@ -1806,7 +1810,7 @@ nav.ds-main a[aria-current="page"] {
 
 .ds-tabbar a.ds-active,
 .ds-tabbar button:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-tabbar .ds-cart-count {
@@ -1864,7 +1868,7 @@ body > footer {
 }
 
 body > footer h4 {
-  color: #fff;
+  color: var(--text);
   margin: 0 0 12px;
   font-size: 13px;
   letter-spacing: 0.04em;
@@ -1887,7 +1891,7 @@ body > footer li a {
 }
 
 body > footer li a:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-tech-strip {
@@ -1939,7 +1943,7 @@ body > footer li a:hover {
 }
 
 .ds-back-btn:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-pd-grid {
@@ -2005,7 +2009,7 @@ body > footer li a:hover {
 }
 
 .ds-thumb.ds-active {
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
 }
 
 .ds-pd h1 {
@@ -2032,7 +2036,7 @@ body > footer li a:hover {
 
 .ds-pd-price-row .ds-price {
   font-size: 30px;
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-opt-label {
@@ -2074,14 +2078,14 @@ body > footer li a:hover {
 }
 
 .ds-purchase-opt .ds-p {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 800;
   font-size: 15px;
   margin-block-start: 6px;
 }
 
 .ds-purchase-opt.ds-active {
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
   background: var(--gold-dim);
 }
 
@@ -2140,7 +2144,7 @@ body > footer li a:hover {
 }
 
 .ds-bnpl b {
-  color: #fff;
+  color: var(--text);
   display: block;
   font-size: 13.5px;
 }
@@ -2300,7 +2304,7 @@ body > footer li a:hover {
 
 .ds-input:focus {
   outline: none;
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
   box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
 }
 
@@ -2348,7 +2352,7 @@ body > footer li a:hover {
 
 .ds-progress {
   height: 11px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 26, 0.08);
   border-radius: 99px;
   overflow: hidden;
   margin-block: 16px 8px;
@@ -2402,7 +2406,7 @@ body > footer li a:hover {
 }
 
 .ds-reward .ds-pts {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 800;
   font-size: 13px;
 }
@@ -2440,7 +2444,7 @@ body > footer li a:hover {
 
 .ds-activity-row b {
   margin-inline-start: auto;
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 /* --------------------------------- device --------------------------------- */
@@ -2558,7 +2562,7 @@ body > footer li a:hover {
 .ds-seg button.ds-active {
   background: var(--gold);
   color: #141005;
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
 }
 
 .ds-device-list {
@@ -2580,7 +2584,7 @@ body > footer li a:hover {
 }
 
 .ds-device-row.ds-active {
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
   background: var(--gold-dim);
 }
 
@@ -2700,14 +2704,14 @@ body > footer li a:hover {
 }
 
 .ds-plan .ds-p {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 800;
   margin-block-start: 8px;
   font-size: 15px;
 }
 
 .ds-plan.ds-active {
-  border-color: var(--gold);
+  border-color: var(--gold-ink);
   background: var(--gold-dim);
 }
 
@@ -2786,12 +2790,12 @@ body > footer li a:hover {
   border: 1px solid var(--border);
   background: var(--surface2);
   font-size: 17px;
-  color: #3a3a48;
+  color: #d6d6dd;
 }
 
 .ds-star-picker button.ds-active {
-  color: var(--gold-l);
-  border-color: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold-ink);
   background: var(--gold-dim);
 }
 
@@ -2889,7 +2893,7 @@ body > footer li a:hover {
   inset-block-start: -4px;
   inset-inline-end: -4px;
   background: var(--surface3);
-  color: var(--gold-l);
+  color: var(--gold-ink);
   border: 2px solid var(--bg);
   font-size: 10.5px;
   font-weight: 800;
@@ -2965,7 +2969,7 @@ body > footer li a:hover {
 }
 
 .ds-line-main h3 a:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-line-main .ds-badge {
@@ -2974,7 +2978,7 @@ body > footer li a:hover {
 }
 
 .ds-line-controls .ds-mini-qty button:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-cart-assurance {
@@ -2985,7 +2989,7 @@ body > footer li a:hover {
   gap: 8px;
   border: 1px dashed var(--border);
   border-radius: 18px;
-  background: rgba(23, 23, 31, 0.6);
+  background: var(--surface2);
 }
 
 .ds-cart-assurance li {
@@ -3142,11 +3146,11 @@ body > footer li a:hover {
 .ds-notice-warn {
   background: rgba(245, 166, 35, 0.1);
   border: 1px solid rgba(245, 166, 35, 0.4);
-  color: #ffd79a;
+  color: var(--warning);
 }
 
 .ds-notice b {
-  color: #fff;
+  color: var(--text);
 }
 
 
@@ -3193,7 +3197,7 @@ body > footer li a:hover {
 }
 
 .ds-order-lead b {
-  color: #fff;
+  color: var(--text);
 }
 
 .ds-order-lines {
@@ -3313,7 +3317,7 @@ body > footer li a:hover {
 }
 
 .ds-order-row-main b a:hover {
-  color: var(--gold-l);
+  color: var(--gold-ink);
 }
 
 .ds-order-row-main small {
@@ -3338,7 +3342,7 @@ body > footer li a:hover {
   padding: 22px;
   border: 1px dashed var(--border);
   border-radius: var(--r-card);
-  background: rgba(23, 23, 31, 0.55);
+  background: var(--surface2);
 }
 
 .ds-claim h2 {
@@ -3444,7 +3448,7 @@ body > footer li a:hover {
 }
 
 .ds-auth-alt a {
-  color: var(--gold-l);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 
@@ -3614,7 +3618,7 @@ body > footer li a:hover {
   z-index: 200;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #0b0b0f;
+  background: #ececef;
   padding: 24px 20px 60px;
 }
 

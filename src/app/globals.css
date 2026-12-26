@@ -2,20 +2,20 @@
 
 /* ---------------------------------------------------------------------------
    Dr. Scent — base layer.
-   Tokens follow the "Dr. Scent Premium E-commerce" brief exactly: dark premium
-   (#0B0B0F), gold accent (#C9A227), 8pt rhythm, generous radii, WCAG AA text.
+   Light theme: neutral #F7F7F8 canvas, white surfaces, gold accents (#C9A227 fills with ink text,
+   #8A6D14 when gold is used as text so it clears WCAG AA), 8pt rhythm, generous radii.
    Component rules live in dr-scent.css.
 --------------------------------------------------------------------------- */
 @theme {
-  --color-ink: #0b0b0f;
-  --color-surface: #17171f;
-  --color-surface-2: #1f1f28;
-  --color-line: #2a2a35;
-  --color-line-soft: #23232d;
-  --color-text: #ffffff;
-  --color-muted: #a7a7b3;
+  --color-ink: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f4f5;
+  --color-line: #e3e3e7;
+  --color-line-soft: #eeeef1;
+  --color-text: #14141a;
+  --color-muted: #5d5d68;
   --color-gold: #c9a227;
-  --color-gold-soft: #e5c65b;
+  --color-gold-soft: #e0be4f;
   --color-success: #2ecc71;
   --color-warning: #f5a623;
   --color-danger: #e74c3c;
@@ -33,7 +33,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -53,7 +53,7 @@ body {
 
 ::selection {
   background: var(--color-gold);
-  color: #0b0b0f;
+  color: #141005;
 }
 
 h1,
