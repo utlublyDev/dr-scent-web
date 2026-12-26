@@ -3110,3 +3110,154 @@ footer li a:hover {
   transform: none;
   will-change: auto;
 }
+
+
+/* inline notice (checkout failures, stock warnings) */
+.ds-notice {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  margin-block: 4px 16px;
+}
+
+.ds-notice-warn {
+  background: rgba(245, 166, 35, 0.1);
+  border: 1px solid rgba(245, 166, 35, 0.4);
+  color: #ffd79a;
+}
+
+.ds-notice b {
+  color: #fff;
+}
+
+
+/* ------------------------------ order confirmation ------------------------
+   The last screen of the funnel should feel like the brand, not like a receipt.
+-------------------------------------------------------------------------- */
+.ds-order-page {
+  padding-block: 40px 64px;
+  max-width: 880px;
+}
+
+.ds-order-card {
+  background: linear-gradient(160deg, var(--surface2), var(--surface) 60%);
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  padding: 30px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ds-order-card::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -80px;
+  inset-block-start: -80px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 162, 39, 0.28);
+  box-shadow: 0 0 0 38px rgba(201, 162, 39, 0.04);
+  pointer-events: none;
+}
+
+.ds-order-card h1 {
+  font-size: clamp(30px, 4.4vw, 42px);
+  font-weight: 800;
+  margin-block: 4px 12px;
+}
+
+.ds-order-lead {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 560px;
+}
+
+.ds-order-lead b {
+  color: #fff;
+}
+
+.ds-order-lines {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ds-order-lines li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--border);
+}
+
+.ds-order-art {
+  inline-size: 56px;
+  block-size: 62px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #e9e7e2;
+}
+
+.ds-order-item b {
+  display: block;
+  font-size: 14.5px;
+}
+
+.ds-order-item small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ds-order-amount {
+  font-weight: 800;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+.ds-order-totals {
+  margin-block-start: 18px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--border);
+}
+
+.ds-order-meta {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr 1fr;
+  margin-block-start: 22px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.ds-order-meta p {
+  margin-block-start: 4px;
+  line-height: 1.45;
+}
+
+.ds-order-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-block-start: 26px;
+}
+
+@media (max-width: 560px) {
+  .ds-order-card {
+    padding: 22px;
+  }
+
+  .ds-order-meta {
+    grid-template-columns: 1fr;
+  }
+}

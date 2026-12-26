@@ -139,7 +139,12 @@ export async function checkout(formData: FormData) {
 
   const { shipping_options } = await medusa.store.fulfillment.listCartOptions({ cart_id: cart.id })
   const option = shipping_options[0]
-  if (!option) throw new Error("No shipping option available for this cart's market")
+  if (!option) {
+    // A market with no service zone cannot be shipped. Send the shopper back with a reason rather
+    // than throwing a runtime error at them.
+    revalidatePath("/cart")
+    redirect("/cart?error=shipping")
+  }
   await medusa.store.cart.addShippingMethod(cart.id, { option_id: option.id })
 
   const { payment_collection } = await medusa.store.payment.initiatePaymentSession(cart, {
@@ -153,7 +158,11 @@ export async function checkout(formData: FormData) {
   const res = await medusa.client.fetch<{ type: string; order?: { id: string } }>(
     `/store/carts/${cart.id}/complete`,
     { method: "POST", body: {} }
-  )
+  ).catch((e: unknown) => {
+    const message = e instanceof Error ? e.message : "checkout failed"
+    revalidatePath("/cart")
+    redirect(`/cart?error=${encodeURIComponent(message.slice(0, 60))}`)
+  })
 
   const jar = await cookies()
   jar.delete(CART_COOKIE)

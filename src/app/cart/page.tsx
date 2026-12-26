@@ -14,7 +14,12 @@ export const instant = false
 
 const FREE_OVER: Record<string, number> = { aed: 250, sar: 250, qar: 250, kwd: 20, bhd: 25, omr: 25 }
 
-export default async function CartPage() {
+export default async function CartPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
+  const { error } = await searchParams
   const [locale, cart, region, wishlist] = await Promise.all([
     getLocale(),
     getCart(),
@@ -104,6 +109,19 @@ export default async function CartPage() {
           <span aria-hidden="true">←</span> {t("cart.continue")}
         </Link>
       </div>
+
+      {error && (
+        <div className="ds-notice ds-notice-warn" role="alert">
+          <b>{locale === "ar" ? "لم يكتمل الطلب" : "Checkout did not complete"}</b>
+          <span>
+            {error === "shipping"
+              ? locale === "ar"
+                ? "لا يوجد خيار شحن مُعدّ لهذا السوق بعد."
+                : "This market has no delivery option configured yet."
+              : decodeURIComponent(error)}
+          </span>
+        </div>
+      )}
 
       <div className="ds-cart-layout">
         <div>
