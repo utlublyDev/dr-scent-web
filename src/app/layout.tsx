@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
-import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google"
+import { Inter, El_Messiri } from "next/font/google"
 import "./globals.css"
 import "./dr-scent.css"
 
@@ -27,10 +27,12 @@ const inter = Inter({
   display: "swap",
 })
 
-const plexArabic = IBM_Plex_Sans_Arabic({
+/* Arabic display face. El Messiri is a variable font (400–700 on Google Fonts), so the whole
+   weight range comes down in one file and headings no longer need a synthesised bold. */
+const messiri = El_Messiri({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plex-ar",
+  variable: "--font-messiri",
   display: "swap",
 })
 
@@ -120,7 +122,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ]
 
   return (
-    <html lang={locale} dir={dir} className={`${inter.variable} ${plexArabic.variable}`}>
+    <html lang={locale} dir={dir} className={`${inter.variable} ${messiri.variable}`}>
       <body>
         <CartProvider>
           <a className="ds-skip" href="#main">

@@ -26,9 +26,20 @@
 }
 
 :root {
-  --font-sans: var(--font-inter), "IBM Plex Sans Arabic", -apple-system, "SF Pro Text", system-ui,
+  /* Inter leads, El Messiri handles Arabic.
+   *
+   * Two traps here, both measured rather than guessed:
+   *   · next/font also ships a *latin* @font-face for El Messiri, so putting it first repaints every
+   *     Latin word inside the Arabic UI (product names, "Tabby", "QR", "Dubai DC") in El Messiri's
+   *     display latin. Inter has no Arabic, so Arabic script falls through to El Messiri by itself.
+   *   · the metric-fallback aliases ('Inter Fallback', 'El Messiri Fallback') DO have Arabic, so a
+   *     stack of `var(--font-inter), var(--font-messiri)` never reaches El Messiri at all — Arabic
+   *     was being painted by Arial. The alias for El Messiri stays behind it, never in front.
+   */
+  --font-sans: "Inter", "El Messiri", "Inter Fallback", -apple-system, "SF Pro Text", system-ui,
     sans-serif;
-  --font-arabic: var(--font-plex-ar), "Geeza Pro", "Al Bayan", "Noto Naskh Arabic", system-ui, sans-serif;
+  --font-arabic: "Inter", "El Messiri", "El Messiri Fallback", "Inter Fallback", "Geeza Pro",
+    "Al Bayan", "Noto Naskh Arabic", system-ui, sans-serif;
   --font-numeric: var(--font-inter), ui-sans-serif, system-ui;
 }
 

@@ -2850,8 +2850,13 @@ body > footer li a:hover {
  *   · line-height: 1.02 on IBM Plex Sans Arabic, whose ascent/descent are far taller than Inter's:
  *     the ink of line 2 started 37px above the ink of line 1 on desktop and 18px on a 390px phone,
  *     i.e. the two headline lines physically overlapped.
- * And weight 900 does not exist in IBM Plex Sans Arabic (Google ships 400–700), so the headline was
- * being faux-bolded by the browser on top of all that. 700 is the real heaviest cut.
+ * And weight 900 does not exist in the Arabic face (IBM Plex Sans Arabic before, El Messiri now —
+ * both ship 400–700 on Google Fonts), so the headline was being faux-bolded by the browser on top
+ * of all that. 700 is the real heaviest cut.
+ *
+ * The Arabic face is El Messiri; these numbers are the ones that hold for it (its ascent/descent
+ * are a little taller than Plex's, which is why 700 + the leading below are kept even though the
+ * family changed).
  */
 [dir="rtl"] h1,
 [dir="rtl"] h2,
@@ -3651,13 +3656,14 @@ body > footer li a:hover {
   }
 
   /* Arabic proof values are phrases ("أقل من دقيقة"), not three characters like "< 60s": at 20px
-     the middle cell broke into three lines. 18px + a tighter rule keeps every value on one line. */
+     the middle cell broke into three lines. 16px + a tighter rule keeps every value on one line
+     (El Messiri runs ~6% wider than the face this was first tuned on). */
   [dir="rtl"] .ds-proof {
     padding-inline-end: 12px;
   }
 
   [dir="rtl"] .ds-proof b {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .ds-timeline small {
