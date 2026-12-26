@@ -3386,3 +3386,149 @@ footer li a:hover {
   display: block;
   margin-block-start: 2px;
 }
+
+
+/* --------------------------------- accounts ------------------------------- */
+.ds-auth-page {
+  display: grid;
+  place-items: center;
+  padding-block: 48px 64px;
+}
+
+.ds-auth-card {
+  width: min(100%, 440px);
+  background: linear-gradient(165deg, var(--surface2), var(--surface) 60%);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 30px;
+  box-shadow: var(--shadow);
+}
+
+.ds-auth-card h1 {
+  font-size: clamp(26px, 4vw, 32px);
+  font-weight: 800;
+  margin-block: 4px 8px;
+}
+
+.ds-auth-form {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 18px;
+}
+
+.ds-auth-form .ds-btn {
+  margin-block-start: 6px;
+  height: 52px;
+}
+
+.ds-auth-alt {
+  margin-block-start: 16px;
+  font-size: 13.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ds-auth-alt a {
+  color: var(--gold-l);
+  font-weight: 700;
+}
+
+.ds-auth-alt a:hover {
+  text-decoration: underline;
+}
+
+.ds-account-page {
+  padding-block: 0 48px;
+}
+
+.ds-account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 6px 30px;
+}
+
+.ds-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.ds-stat b {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ds-stat span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ds-account-block {
+  margin-block-end: 30px;
+}
+
+.ds-account-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ds-account-link {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.ds-account-link:hover {
+  border-color: rgba(201, 162, 39, 0.5);
+  transform: translateY(-2px);
+}
+
+.ds-account-link b {
+  display: block;
+  font-size: 14.5px;
+  margin-block-end: 2px;
+}
+
+.ds-account-link small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .ds-account-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-account-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* account affordance in the header */
+.ds-icon-btn {
+  position: relative;
+}
+
+.ds-account-dot {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-end: 6px;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+@media (max-width: 720px) {
+  /* the tab bar covers account on phones; keep the header readable */
+  .ds-account-link-icon {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ import { getCart } from "@/lib/cart"
 import { getCategories } from "@/lib/catalog"
 import { getActiveRegion, getRegions } from "@/lib/region"
 import { getWishlist } from "@/lib/wishlist"
+import { getCustomer } from "@/lib/auth"
 import { dirOf, getLocale, translator } from "@/lib/i18n"
 import { setLocale } from "@/lib/session"
 import { RegionSelect } from "@/components/RegionSelect"
@@ -55,13 +56,14 @@ const COUNTRY_LABEL: Record<string, string> = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, cart, categories, regions, active, wishlist] = await Promise.all([
+  const [locale, cart, categories, regions, active, wishlist, customer] = await Promise.all([
     getLocale(),
     getCart(),
     getCategories(),
     getRegions(),
     getActiveRegion(),
     getWishlist(),
+    getCustomer(),
   ])
 
   const t = translator(locale)
@@ -153,6 +155,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </button>
                 </form>
 
+                <Link
+                  href={customer ? "/account" : "/account/login"}
+                  className="ds-icon-btn ds-account-link-icon"
+                  aria-label={customer ? t("nav.account") : locale === "ar" ? "تسجيل الدخول" : "Sign in"}
+                  title={customer ? customer.email : locale === "ar" ? "تسجيل الدخول" : "Sign in"}
+                >
+                  <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                    <path
+                      d="M4.8 20c.9-3.7 3.8-5.6 7.2-5.6s6.3 1.9 7.2 5.6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  {customer && <span className="ds-dot ds-g ds-account-dot" aria-hidden="true" />}
+                </Link>
+
                 <Link href="/wishlist" className="ds-icon-btn ds-wish-link" aria-label={t("nav.wishlist")}>
                   <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -210,6 +231,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </li>
                   <li>
                     <Link href="/loyalty">{t("nav.loyalty")}</Link>
+                  </li>
+                  <li>
+                    <Link href={customer ? "/account" : "/account/login"}>{t("nav.account")}</Link>
                   </li>
                   <li>
                     <Link href="/orders">{t("nav.orders")}</Link>

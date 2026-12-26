@@ -3,15 +3,17 @@
 import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import { medusa } from "./medusa"
+import { BACKEND, medusa } from "./medusa"
 import { getActiveRegion } from "./region"
 import { CART_COOKIE } from "./cookies"
 import type { Cart } from "./types"
 import { rememberOrder } from "./orders"
+import { getCustomer, getToken } from "./auth"
 
 // NB: line items already carry product_handle / product_title / variant_title / thumbnail.
 // `+items.product.handle` is not a valid expansion and silently yields nothing.
 const CART_FIELDS = "*items,+items.thumbnail,+items.variant,+items.metadata"
+const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY ?? ""
 
 export async function getCartId() {
   const jar = await cookies()
@@ -120,11 +122,30 @@ export async function removeLineItem(lineId: string) {
  * address -> shipping option for that region -> payment session -> complete.
  * The system payment provider keeps this key-free; Stripe / Tabby / Tamara is a provider-id change.
  */
+/** Anything that is not a control-flow signal (redirect/notFound) becomes an inline notice. */
+function rethrowIfControlFlow(e: unknown) {
+  const digest = (e as { digest?: unknown })?.digest
+  if (typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest === "NEXT_NOT_FOUND")) {
+    throw e
+  }
+}
+
 export async function checkout(formData: FormData) {
+  try {
+    await completeCheckout(formData)
+  } catch (e) {
+    rethrowIfControlFlow(e)
+    revalidatePath("/cart")
+    const message = e instanceof Error ? e.message : "checkout failed"
+    redirect(`/cart?error=${encodeURIComponent(message.slice(0, 70))}`)
+  }
+}
+
+async function completeCheckout(formData: FormData) {
   const cart = await getCart()
   if (!cart) throw new Error("No cart to check out")
 
-  const email = String(formData.get("email") ?? "demo@dr-scent.test")
+  const email = String(formData.get("email") ?? "demo@dr-scent.test").trim().toLowerCase()
   const country = String(formData.get("country_code") ?? "ae").toLowerCase()
   const address = {
     first_name: String(formData.get("first_name") ?? "Demo"),
@@ -136,7 +157,27 @@ export async function checkout(formData: FormData) {
     phone: String(formData.get("phone") ?? "+971000000000"),
   }
 
-  await medusa.store.cart.update(cart.id, { email, shipping_address: address })
+  // If the shopper is signed in, the order has to belong to their customer record — otherwise it
+  // would sit in this device's history only, invisible to GET /store/orders for that account.
+  // NB: `customer_id` is NOT an accepted field on cart update (400 "Unrecognized fields"); the store
+  // API sets the customer on POST /store/carts/:id/customer, deriving it from the bearer token.
+  const customer = await getCustomer()
+  await medusa.store.cart.update(cart.id, {
+    email: customer?.email ?? email,
+    shipping_address: address,
+  })
+  const token = await getToken()
+  if (token) {
+    await fetch(`${BACKEND}/store/carts/${cart.id}/customer`, {
+      method: "POST",
+      headers: {
+        "x-publishable-api-key": PUBLISHABLE_KEY,
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: "{}",
+    }).catch(() => null)
+  }
 
   const { shipping_options } = await medusa.store.fulfillment.listCartOptions({ cart_id: cart.id })
   const option = shipping_options[0]
