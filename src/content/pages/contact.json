@@ -1,0 +1,45 @@
+{
+ "slug": "contact",
+ "source": "https://dr-scent.com/contact-us/",
+ "title": "Contact Us",
+ "modified": "2026-10-13T15:02:58",
+ "blocks": [
+  {
+   "h": 1,
+   "t": "CONTACT US"
+  },
+  {
+   "h": 3,
+   "t": "Head Office"
+  },
+  {
+   "p": "30th Floor, Office 3005, Business Tower, Al Majaz ,sharjah, UAE."
+  },
+  {
+   "h": 3,
+   "t": "E-Mail Support"
+  },
+  {
+   "p": "customercare@dr-scent.com"
+  },
+  {
+   "h": 3,
+   "t": "Contact Number"
+  },
+  {
+   "p": "(+971) 6 559 0066 800 377 2368"
+  },
+  {
+   "h": 2,
+   "t": "We Value Your Feedback:"
+  },
+  {
+   "p": "Your opinion matters to us. Let us know how we’re doing and how we can serve you better."
+  },
+  {
+   "h": 2,
+   "t": "Get In Touch"
+  }
+ ],
+ "images": []
+}

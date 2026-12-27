@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { medusa } from "@/lib/medusa"
+import { getOrderForViewer } from "@/lib/orders"
 import { getLocale } from "@/lib/i18n"
 import { PrintButton } from "@/components/PrintButton"
 import {
@@ -29,16 +29,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const locale = await getLocale()
   const ar = locale === "ar"
 
-  let order: InvoiceOrder | null = null
-  try {
-    const res = await medusa.client.fetch<{ order: InvoiceOrder }>(
-      `/store/orders/${id}?fields=*payment_collections,*payment_collections.payments,*shipping_methods,*items`,
-      { method: "GET" }
-    )
-    order = res.order ?? null
-  } catch {
-    order = null
-  }
+  // Same ownership gate as the order page — an invoice is not readable just because its id is known.
+  const order = await getOrderForViewer<InvoiceOrder>(
+    id,
+    "*payment_collections,*payment_collections.payments,*shipping_methods,*items"
+  )
   if (!order) notFound()
 
   const currency = (order.currency_code ?? "aed").toUpperCase()
@@ -56,7 +51,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     d.toLocaleDateString(ar ? "ar-AE" : "en-AE", { day: "2-digit", month: "short", year: "numeric" })
   const addr = order.shipping_address
   const payment = (order.payment_collections ?? [])[0]
-  const provider = providerLabel((payment?.payments ?? [])[0]?.provider_id)
+  const provider = providerLabel((payment?.payments ?? [])[0]?.provider_id, ar)
   const taxTotal = order.tax_total ?? 0
 
   return (

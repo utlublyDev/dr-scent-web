@@ -3,7 +3,7 @@
 import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { WISHLIST_COOKIE } from "./cookies"
-import { medusa } from "./medusa"
+import { clientForRegion } from "./medusa"
 import { getActiveRegion } from "./region"
 import type { Product } from "./types"
 
@@ -50,7 +50,8 @@ export async function getWishlistProducts(): Promise<Product[]> {
   const handles = await getWishlist()
   if (!handles.length) return []
   const region = await getActiveRegion()
-  const res = (await medusa.store.product.list({
+  const client = await clientForRegion(region)
+  const res = (await client.store.product.list({
     handle: handles,
     limit: MAX,
     region_id: region.id,

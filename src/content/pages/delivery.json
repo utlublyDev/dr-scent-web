@@ -1,0 +1,43 @@
+{
+ "slug": "delivery",
+ "source": "https://dr-scent.com/delivery-policy/",
+ "title": "Delivery Policy",
+ "modified": "2026-10-13T15:03:52",
+ "blocks": [
+  {
+   "h": 1,
+   "t": "Delivery Policy"
+  },
+  {
+   "li": "Order Processing Time Delivery in 24 hrs (Within city – Dubai, Abu Dhabi, Sharjah, and Ajman)."
+  },
+  {
+   "li": "Excluding remote areas listed below."
+  },
+  {
+   "li": "Remote areas delivery will be done within 2-3 days."
+  },
+  {
+   "li": "Shipping Free Delivery on orders above AED 100."
+  },
+  {
+   "li": "24 hrs delivery available only on Monday – Friday (Excluding Saturday and Sunday)"
+  },
+  {
+   "li": "Order placed on Saturday (after 12:00 pm) and Sunday, will be delivered on Monday."
+  },
+  {
+   "li": "Remote Areas List: Abu Dhabi: Liwa Oasis / Mezaira‘a / Qasr Al Sarab, Madinat Zayed / Al Dhafrah , Ghayathi , Al Sila , Marawah Island , Dalma Island, Ruwais, Al Mirfa, Sweihan / Ramlat Sweihan, Tarif, Bu Hasa, Al Tawelah, Al Shalelah , Al Ad’la , Al Rehan, Al Faya desert"
+  },
+  {
+   "li": "Dubai: Hatta"
+  },
+  {
+   "li": "Sharjah: Al Madam, Al Dhaid, Maleha, Khorfakkan, Fujairah"
+  },
+  {
+   "li": "Ras Al Khaimah & Fujairah: Complete area"
+  }
+ ],
+ "images": []
+}

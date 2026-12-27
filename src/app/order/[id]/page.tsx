@@ -1,9 +1,11 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { medusa } from "@/lib/medusa"
+import { getOrderForViewer } from "@/lib/orders"
 import { getLocale, translator } from "@/lib/i18n"
+import { titlesForHandles } from "@/lib/catalog"
 import { artFor } from "@/components/ProductStage"
 import { deliveryBadge, deliveryKey, deliveryLabel, deliveryTimeline } from "@/lib/order-state"
+import { ReviewOrderButton } from "@/components/ReviewOrderButton"
 import { invoiceNumber, paymentState, providerLabel } from "@/lib/invoice"
 
 // live commerce data — never prerender (Next 16 cacheComponents)
@@ -11,6 +13,7 @@ export const instant = false
 
 type OrderItem = {
   id: string
+  product_id?: string | null
   product_handle?: string | null
   product_title?: string | null
   title?: string | null
@@ -57,16 +60,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const locale = await getLocale()
   const t = translator(locale)
 
-  let order: Order | null = null
-  try {
-    const res = await medusa.client.fetch<{ order: Order }>(
-      `/store/orders/${id}?fields=*fulfillments,*payment_collections,*payment_collections.payments,*shipping_methods`,
-      { method: "GET" }
-    )
-    order = res.order ?? null
-  } catch {
-    order = null
-  }
+  /* Owned, not merely addressed: a signed-in shopper may only open an order that belongs to their
+     account (or a guest order on their email), and a guest may only open an order this device
+     placed. `getOrderForViewer` enforces that and hands back null for anything else, which the page
+     turns into a 404 — an order id on its own no longer opens anything. */
+  const order = await getOrderForViewer<Order>(
+    id,
+    "*fulfillments,*payment_collections,*payment_collections.payments,*shipping_methods,*items"
+  )
   if (!order) notFound()
 
   const currency = order.currency_code ?? "aed"
@@ -104,6 +105,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             : "Awaiting payment"
 
   const state = deliveryKey(order)
+  /** Delivered, or partly delivered — either way the shopper has the goods in hand. */
+  const canReview = state === "delivered" || state === "partialDelivered"
   const timeline = deliveryTimeline(order)
   const stamp = (iso: string | null) =>
     iso
@@ -119,13 +122,19 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const shipLabel =
     order.shipping_methods?.[0]?.name ?? (locale === "ar" ? "توصيل قياسي" : "Standard delivery")
 
+  /* Line items carry the title snapshot from when they were written, which is the source language.
+     In Arabic the catalogue's current-language title is overlaid for display only. */
+  const orderHandles = [
+    ...new Set((order.items ?? []).map((i) => i.product_handle ?? "").filter(Boolean)),
+  ]
+  const orderTitles = locale === "ar" && orderHandles.length ? await titlesForHandles(orderHandles) : {}
+
   return (
     <div className="ds-wrap ds-order-page">
       <div className="ds-order-card" data-reveal-single="">
         <div className="ds-order-tick" aria-hidden="true">
           ✓
         </div>
-        <p className="ds-eyebrow">{locale === "ar" ? "تم تأكيد الطلب" : "Order confirmed"}</p>
         <h1>{locale === "ar" ? "شكراً لك." : "Thank you."}</h1>
         <p className="ds-order-lead">
           {locale === "ar" ? (
@@ -145,7 +154,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {(order.items ?? []).map((item) => {
             const art = artFor(item.product_handle ?? "")
             const thumb = art.thumb ?? item.thumbnail ?? null
-            const title = item.product_title ?? item.title ?? ""
+            const title = (item.product_handle ? orderTitles[item.product_handle] : "") || item.product_title || item.title || ""
             return (
               <li key={item.id}>
                 <span className="ds-order-art">
@@ -160,6 +169,29 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     {item.variant_title ? `${item.variant_title} · ` : ""}
                     {locale === "ar" ? "الكمية" : "Qty"} {item.quantity}
                   </small>
+                  {/* Reviews are earned, not given: the button only exists once this order reads
+                      as delivered, and the backend re-checks that before writing the row. */}
+                  {canReview && item.product_id && item.product_handle ? (
+                    <ReviewOrderButton
+                      productId={item.product_id}
+                      productHandle={item.product_handle}
+                      productTitle={title}
+                      orderId={order.id}
+                      orderEmail={order.email ?? null}
+                      copy={{
+                        btn: t("review.orderBtn"),
+                        title: t("review.orderTitle"),
+                        note: t("review.orderNote"),
+                        rating: t("review.rating"),
+                        headline: t("review.title"),
+                        body: t("review.body"),
+                        submit: t("review.submit"),
+                        thanks: t("review.orderThanks"),
+                        already: t("review.orderAlready"),
+                        error: t("review.orderError"),
+                      }}
+                    />
+                  ) : null}
                 </span>
                 <span className="ds-order-amount">{fmt((item.unit_price ?? 0) * (item.quantity ?? 1))}</span>
               </li>
@@ -221,7 +253,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
         <div className="ds-order-meta">
           <div>
-            <span className="ds-eyebrow">{locale === "ar" ? "التوصيل إلى" : "Delivering to"}</span>
+            <span className="ds-meta-label">{locale === "ar" ? "التوصيل إلى" : "Delivering to"}</span>
             <p>
               {[address?.first_name, address?.last_name].filter(Boolean).join(" ") || "—"}
               <br />
@@ -231,19 +263,19 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
           <div>
-            <span className="ds-eyebrow">{locale === "ar" ? "الحالة" : "Status"}</span>
+            <span className="ds-meta-label">{locale === "ar" ? "الحالة" : "Status"}</span>
             <p>
               <span className={`ds-badge ${deliveryBadge(state)}`}>{deliveryLabel(state, locale === "ar")}</span>
             </p>
             <p className="ds-muted">{order.email ?? ""}</p>
           </div>
           <div>
-            <span className="ds-eyebrow">{locale === "ar" ? "الدفع" : "Payment"}</span>
+            <span className="ds-meta-label">{locale === "ar" ? "الدفع" : "Payment"}</span>
             <p>
               <b>{payLabel}</b>
               <br />
               <span className="ds-muted">
-                {providerLabel((order.payment_collections ?? [])[0]?.payments?.[0]?.provider_id)}
+                {providerLabel((order.payment_collections ?? [])[0]?.payments?.[0]?.provider_id, locale === "ar")}
               </span>
             </p>
             <p className="ds-muted">

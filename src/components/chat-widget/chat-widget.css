@@ -1,0 +1,396 @@
+/* ---------------------------------------------------------------------------
+   Chat widget (Phase 13)
+   Calm, scent-brand chrome: surfaces on the storefront's own tokens, gold accents,
+   generous radii. Logical properties throughout, so the pill and the panel flip with
+   `dir="rtl"` without a second stylesheet. Nothing animates when the visitor asked the
+   system for reduced motion.
+--------------------------------------------------------------------------- */
+
+.ds-chat-pill {
+  position: fixed;
+  inset-block-end: 84px; /* clears the mobile tab bar */
+  inset-inline-end: 16px;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 18px 12px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 154, 99, 0.38);
+  background: #0c0c0c;
+  color: #f7f1e4;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 14px 34px rgba(12, 12, 12, 0.24);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+[dir="rtl"] .ds-chat-pill {
+  font-family: var(--font-arabic);
+  letter-spacing: 0;
+  padding: 12px 14px 12px 18px;
+}
+.ds-chat-pill:hover { transform: translateY(-1px); box-shadow: 0 18px 40px rgba(12, 12, 12, 0.3); }
+.ds-chat-pill:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 3px; }
+.ds-chat-pill-hidden { opacity: 0; pointer-events: none; transform: translateY(6px); }
+.ds-chat-pill-icon { display: inline-flex; color: var(--color-gold-soft, #d8b98a); }
+.ds-chat-pill-badge {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  min-inline-size: 20px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: var(--color-gold, #c79a63);
+  color: #17120a;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding-inline: 5px;
+}
+
+.ds-chat-panel {
+  position: fixed;
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
+  z-index: 80;
+  inline-size: min(400px, calc(100vw - 32px));
+  max-block-size: min(640px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #070707);
+  border: 1px solid var(--color-line, #e4ddd2);
+  border-radius: 24px;
+  box-shadow: 0 28px 70px rgba(20, 16, 10, 0.22);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.99);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+.ds-chat-open { opacity: 1; visibility: visible; transform: none; }
+
+.ds-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 16px;
+  border-block-end: 1px solid var(--color-line-soft, #efe9df);
+  background: linear-gradient(180deg, #fffdf9, #fbf7f0);
+}
+.ds-chat-avatar {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 30% 20%, #1b1b1b, #0a0a0a);
+  color: var(--color-gold-soft, #d8b98a);
+  font-family: var(--font-arabic);
+  font-size: 12.5px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+.ds-chat-head-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; flex: 1 1 auto; }
+.ds-chat-head-text strong { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+[dir="rtl"] .ds-chat-head-text strong { font-family: var(--font-arabic); letter-spacing: 0; }
+.ds-chat-sub { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--color-muted, #6e6a62); }
+.ds-chat-sub i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: #157347; display: inline-block; }
+.ds-chat-sub-waiting i { background: var(--color-warning, #8f5c08); }
+.ds-chat-sub-human i { background: var(--color-gold, #c79a63); }
+.ds-chat-sub-offline i { background: var(--color-danger, #a52a20); }
+[dir="rtl"] .ds-chat-sub { font-family: var(--font-arabic); }
+
+.ds-chat-iconbtn {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted, #6e6a62);
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ds-chat-iconbtn:hover { background: var(--color-surface-2, #f4f0e9); color: var(--color-text, #070707); }
+.ds-chat-iconbtn:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+
+.ds-chat-quick {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-block-end: 1px solid var(--color-line-soft, #efe9df);
+  flex-wrap: wrap;
+}
+.ds-chat-quickbtn {
+  border: 1px solid var(--color-line, #e4ddd2);
+  background: #fff;
+  color: var(--color-text, #070707);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.ds-chat-quickbtn:hover { border-color: var(--color-gold, #c79a63); }
+.ds-chat-quickbtn[aria-pressed="true"] { background: var(--color-surface-2, #f4f0e9); border-color: var(--color-gold, #c79a63); }
+.ds-chat-quickbtn:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+[dir="rtl"] .ds-chat-quickbtn { font-family: var(--font-arabic); }
+
+.ds-chat-banner {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 12px;
+  background: rgba(199, 154, 99, 0.12);
+  color: #5d4415;
+  border-block-end: 1px solid rgba(199, 154, 99, 0.28);
+}
+[dir="rtl"] .ds-chat-banner { font-family: var(--font-arabic); }
+
+/* A connection strip sits above the status banner: a thread can be owned by a human AND offline,
+   and hiding the reconnect state behind the status would tell the visitor the line is fine. */
+.ds-chat-banner-conn { background: rgba(20, 20, 20, 0.06); color: #3d3a35; border-block-end-color: rgba(20, 20, 20, 0.1); }
+
+.ds-chat-list {
+  flex: 1 1 auto;
+  min-block-size: 180px;
+  overflow-y: auto;
+  padding: 14px 14px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+}
+.ds-chat-empty { margin: auto; text-align: center; color: var(--color-muted, #6e6a62); font-size: 13px; max-inline-size: 26ch; }
+[dir="rtl"] .ds-chat-empty { font-family: var(--font-arabic); }
+
+.ds-chat-row { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ds-chat-row-me { align-items: flex-end; }
+.ds-chat-bubble {
+  max-inline-size: 86%;
+  background: var(--color-surface-2, #f4f0e9);
+  border-radius: 16px;
+  border-start-start-radius: 6px;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[dir="rtl"] .ds-chat-bubble { border-start-start-radius: 16px; border-start-end-radius: 6px; }
+.ds-chat-bubble-me { background: #101010; color: #f8f4ec; border-start-start-radius: 16px; border-start-end-radius: 6px; }
+[dir="rtl"] .ds-chat-bubble-me { border-start-start-radius: 6px; border-start-end-radius: 16px; }
+.ds-chat-bubble-staff { background: #fff; border: 1px solid rgba(199, 154, 99, 0.5); }
+.ds-chat-bubble-pending { opacity: 0.62; }
+.ds-chat-bubble-failed { border: 1px solid var(--color-danger, #a52a20); }
+.ds-chat-who {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-gold, #c79a63);
+  font-weight: 600;
+}
+[dir="rtl"] .ds-chat-who { letter-spacing: 0; font-family: var(--font-arabic); }
+.ds-chat-text { margin: 0; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+[dir="rtl"] .ds-chat-text { font-family: var(--font-arabic); }
+.ds-chat-time { font-size: 10px; color: var(--color-muted, #6e6a62); align-self: flex-end; font-variant-numeric: tabular-nums; }
+.ds-chat-bubble-me .ds-chat-time { color: rgba(248, 244, 236, 0.6); }
+
+/* product cards ---------------------------------------------------------- */
+.ds-chat-cards { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds-chat-card {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--color-line-soft, #efe9df);
+  align-items: flex-start;
+}
+.ds-chat-card-img {
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--color-surface-2, #f4f0e9);
+  flex: 0 0 auto;
+}
+.ds-chat-card-mono { display: grid; place-items: center; font-family: var(--font-serif); font-size: 22px; color: var(--color-gold, #c79a63); }
+.ds-chat-card-body { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.ds-chat-card-title { font-size: 12.8px; font-weight: 600; color: var(--color-text, #070707); text-decoration: none; line-height: 1.35; }
+.ds-chat-card-title:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ds-chat-card-price { font-size: 12.5px; font-variant-numeric: tabular-nums; color: #17120a; }
+.ds-chat-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-block-start: 2px; }
+.ds-chat-add {
+  border: 0;
+  border-radius: 999px;
+  background: #101010;
+  color: #f8f4ec;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+.ds-chat-add:hover { background: #000; }
+.ds-chat-add:disabled { opacity: 0.55; cursor: progress; }
+.ds-chat-add:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+.ds-chat-add.ds-added { background: var(--color-success, #157347); }
+[dir="rtl"] .ds-chat-add { font-family: var(--font-arabic); }
+.ds-chat-view { font-size: 11.5px; color: var(--color-muted, #6e6a62); text-decoration: underline; text-underline-offset: 2px; }
+.ds-chat-oos { font-size: 11.5px; color: var(--color-danger, #a52a20); }
+
+/* chips ------------------------------------------------------------------ */
+.ds-chat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ds-chat-chip {
+  border: 1px solid rgba(199, 154, 99, 0.55);
+  background: rgba(199, 154, 99, 0.08);
+  color: #5d4415;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+.ds-chat-chip:hover { background: rgba(199, 154, 99, 0.18); }
+.ds-chat-chip:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+[dir="rtl"] .ds-chat-chip { font-family: var(--font-arabic); }
+
+/* typing ---------------------------------------------------------------- */
+.ds-chat-typing { display: flex; align-items: center; gap: 4px; padding: 4px 2px; color: var(--color-muted, #6e6a62); }
+.ds-chat-typing span {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-gold, #c79a63);
+  animation: ds-chat-bounce 1.1s infinite ease-in-out;
+}
+.ds-chat-typing span:nth-child(2) { animation-delay: 0.14s; }
+.ds-chat-typing span:nth-child(3) { animation-delay: 0.28s; }
+.ds-chat-typing em { font-style: normal; font-size: 11.5px; margin-inline-start: 6px; }
+[dir="rtl"] .ds-chat-typing em { font-family: var(--font-arabic); }
+@keyframes ds-chat-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* composer -------------------------------------------------------------- */
+.ds-chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-block-start: 1px solid var(--color-line-soft, #efe9df);
+  background: #fffdf9;
+}
+.ds-chat-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 1px solid var(--color-line, #e4ddd2);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text, #070707);
+  background: #fff;
+  resize: none;
+  max-block-size: 104px;
+}
+.ds-chat-input:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 1px; }
+[dir="rtl"] .ds-chat-input { font-family: var(--font-arabic); }
+.ds-chat-send {
+  border: 0;
+  border-radius: 14px;
+  background: #101010;
+  color: #f8f4ec;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 10px 14px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.ds-chat-send:disabled { opacity: 0.45; cursor: not-allowed; }
+.ds-chat-send:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+[dir="rtl"] .ds-chat-send { font-family: var(--font-arabic); }
+.ds-chat-fineprint {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: 10px;
+  color: var(--color-muted, #6e6a62);
+  text-align: center;
+}
+[dir="rtl"] .ds-chat-fineprint { font-family: var(--font-arabic); }
+
+/* identity -------------------------------------------------------------- */
+.ds-chat-identity { padding: 12px 14px; border-block-end: 1px solid var(--color-line-soft, #efe9df); background: #fcfaf6; }
+.ds-chat-identity-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-chat-identity-head h4 { margin: 0; font-size: 13px; font-weight: 600; }
+[dir="rtl"] .ds-chat-identity-head h4 { font-family: var(--font-arabic); }
+.ds-chat-identity-help { margin: 4px 0 8px; font-size: 11.5px; line-height: 1.5; color: var(--color-muted, #6e6a62); }
+[dir="rtl"] .ds-chat-identity-help { font-family: var(--font-arabic); }
+.ds-chat-identity-form { display: flex; gap: 8px; }
+.ds-chat-code { letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.ds-chat-link {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted, #6e6a62);
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+.ds-chat-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.ds-chat-resend { margin-block-start: 8px; }
+.ds-chat-note { margin: 8px 0 0; font-size: 11.5px; color: var(--color-success, #157347); }
+.ds-chat-error { margin: 8px 0 0; font-size: 11.5px; color: var(--color-danger, #a52a20); }
+[dir="rtl"] .ds-chat-note,
+[dir="rtl"] .ds-chat-error { font-family: var(--font-arabic); }
+.ds-chat-errorbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  font-size: 11.5px;
+  background: rgba(165, 42, 32, 0.08);
+  color: #7d2018;
+}
+[dir="rtl"] .ds-chat-errorbar { font-family: var(--font-arabic); }
+
+/* mobile: a full-height sheet with the composer above the keyboard --------- */
+@media (max-width: 720px) {
+  .ds-chat-pill { inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 14px; }
+  .ds-chat-panel {
+    inset: 0;
+    inline-size: 100%;
+    max-block-size: none;
+    block-size: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .ds-chat-head { padding-block-start: calc(14px + env(safe-area-inset-top, 0px)); }
+  .ds-chat-composer {
+    padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
+    position: sticky;
+    inset-block-end: 0;
+  }
+  .ds-chat-list { padding-block-end: 4px; }
+}
+
+/* desktop: leave room for the panel above the fold */
+@media (min-width: 721px) {
+  .ds-chat-pill { inset-block-end: 24px; inset-inline-end: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-chat-pill,
+  .ds-chat-panel,
+  .ds-chat-typing span { transition: none; animation: none; }
+}

@@ -1,0 +1,92 @@
+[
+ {
+  "slug": "about",
+  "title": "About Us",
+  "blocks": 27,
+  "source": "https://dr-scent.com/about-us/"
+ },
+ {
+  "slug": "contact",
+  "title": "Contact Us",
+  "blocks": 10,
+  "source": "https://dr-scent.com/contact-us/"
+ },
+ {
+  "slug": "faq",
+  "title": "FAQ",
+  "blocks": 56,
+  "source": "https://dr-scent.com/faq/"
+ },
+ {
+  "slug": "delivery",
+  "title": "Delivery Policy",
+  "blocks": 11,
+  "source": "https://dr-scent.com/delivery-policy/"
+ },
+ {
+  "slug": "payment",
+  "title": "Payment Policy",
+  "blocks": 8,
+  "source": "https://dr-scent.com/payment-policy/"
+ },
+ {
+  "slug": "returns",
+  "title": "Cancel / Return / Refund Policy",
+  "blocks": 28,
+  "source": "https://dr-scent.com/cancel-return-refund-policy/"
+ },
+ {
+  "slug": "privacy",
+  "title": "Privacy Policy",
+  "blocks": 50,
+  "source": "https://dr-scent.com/privacy-policy/"
+ },
+ {
+  "slug": "terms",
+  "title": "Terms and Condition",
+  "blocks": 5,
+  "source": "https://dr-scent.com/terms-and-condition/"
+ },
+ {
+  "slug": "membership",
+  "title": "Dr Scent Membership",
+  "blocks": 46,
+  "source": "https://dr-scent.com/dr-scent-membership/"
+ },
+ {
+  "slug": "membership-terms",
+  "title": "Membership Terms & Conditions",
+  "blocks": 40,
+  "source": "https://dr-scent.com/membership-terms-conditions/"
+ },
+ {
+  "slug": "cancel-order",
+  "title": "Order Cancellation Request",
+  "blocks": 2,
+  "source": "https://dr-scent.com/cancel-order/"
+ },
+ {
+  "slug": "scent-solutions",
+  "title": "Scent Solutions",
+  "blocks": 71,
+  "source": "https://dr-scent.com/scent-solutions/"
+ },
+ {
+  "slug": "franchise",
+  "title": "Franchise",
+  "blocks": 21,
+  "source": "https://dr-scent.com/franchise/"
+ },
+ {
+  "slug": "rentals",
+  "title": "Rentals",
+  "blocks": 37,
+  "source": "https://dr-scent.com/rentals/"
+ },
+ {
+  "slug": "partnerships",
+  "title": "Partnerships",
+  "blocks": 19,
+  "source": "https://dr-scent.com/partnerships/"
+ }
+]

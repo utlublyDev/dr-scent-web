@@ -26,7 +26,6 @@ export default async function RegisterPage({
   return (
     <div className="ds-wrap ds-auth-page">
       <div className="ds-auth-card" data-reveal-single="">
-        <p className="ds-eyebrow">{ar ? "حساب جديد" : "New account"}</p>
         <h1>{ar ? "أنشئ حسابك" : "Create your account"}</h1>
         <p className="ds-muted">
           {ar

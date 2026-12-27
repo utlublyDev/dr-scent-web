@@ -4,6 +4,7 @@ import type { T } from "@/lib/i18n"
 import { ProductStage } from "./ProductStage"
 import { QuickAdd } from "./QuickAdd"
 import { WishButton } from "./WishButton"
+import { QuickViewButton } from "./QuickView"
 
 export type Rating = { count: number; average: number } | undefined
 
@@ -79,6 +80,26 @@ export function ProductCard({
           saveLabel={t("card.save")}
           savedLabel={t("card.saved")}
         />
+        <QuickViewButton
+          handle={product.handle}
+          label={product.title}
+          copy={{
+            title: t("qv.title"),
+            details: t("qv.details"),
+            add: t("card.add"),
+            adding: t("card.adding"),
+            added: t("card.added"),
+            stock: t("qv.stock"),
+            outOfStock: t("qv.outOfStock"),
+            inStock: t("qv.inStock"),
+            format: t("qv.sku"),
+            sku: t("qv.sku"),
+            close: t("qv.close"),
+            reviews: t("qv.reviews"),
+            reviewsNone: t("review.none"),
+            error: t("qv.none"),
+          }}
+        />
       </div>
 
       <div className="ds-card-body">
@@ -103,8 +124,6 @@ export function ProductCard({
           <span className="ds-price">{money(price, currency)}</span>
           {onSale && <span className="ds-price-old">{money(original, currency)}</span>}
         </div>
-
-        {typeof price === "number" && <p className="ds-sub-note">{t("card.tabby")}</p>}
 
         <div className="ds-card-actions">
           <QuickAdd

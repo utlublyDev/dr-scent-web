@@ -1,58 +1,66 @@
+import type { Metadata } from "next"
 import Link from "next/link"
+import { getLocale, translator } from "@/lib/i18n"
 
 export const instant = false
-export const metadata = { title: "Loyalty — Dr. Scent" }
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  return { title: translator(locale)("loyaltyPage.metaTitle") }
+}
 
 /**
  * Loyalty programme page. Tiers are the published programme design; points are not shown as a balance
  * because there is no customer account system on the web yet — the page says so rather than inventing
  * a member balance.
  */
-export default function LoyaltyPage() {
+export default async function LoyaltyPage() {
+  const locale = await getLocale()
+  const t = translator(locale)
+
+  const tiers = [
+    { name: t("loyaltyPage.bronze"), req: t("loyaltyPage.bronzeReq"), perk: t("loyaltyPage.bronzePerk") },
+    { name: t("loyaltyPage.silver"), req: t("loyaltyPage.silverReq"), perk: t("loyaltyPage.silverPerk") },
+    { name: t("loyaltyPage.gold"), req: t("loyaltyPage.goldReq"), perk: t("loyaltyPage.goldPerk") },
+    { name: t("loyaltyPage.platinum"), req: t("loyaltyPage.platinumReq"), perk: t("loyaltyPage.platinumPerk") },
+  ]
+
   return (
     <div className="ds-section" style={{ paddingTop: 40 }}>
       <div className="ds-wrap">
         <div className="ds-sec-head">
           <div>
-            <p className="ds-eyebrow">Loyalty</p>
-            <h2>Breathe of Joy rewards</h2>
+            <h2>{t("loyaltyPage.title")}</h2>
           </div>
           <Link className="ds-link-btn" href="/shop">
-            Start earning →
+            {t("loyaltyPage.cta")}
           </Link>
         </div>
 
         <div className="ds-grid ds-cols4" style={{ marginBottom: 24 }}>
-          {[
-            { name: "Bronze", req: "0 – 999 AED / year", perk: "1 point per AED · free delivery over 250" },
-            { name: "Silver", req: "1,000 – 2,499 AED / year", perk: "1.25× points · early access to new scents" },
-            { name: "Gold", req: "2,500 – 4,999 AED / year", perk: "1.5× points · free refill every 6 months" },
-            { name: "Platinum", req: "5,000+ AED / year", perk: "2× points · concierge scent curation" },
-          ].map((t) => (
-            <div className="ds-card" key={t.name} style={{ padding: 24 }}>
-              <p className="ds-eyebrow">{t.name}</p>
-              <h3 style={{ fontSize: 18, margin: "8px 0 6px" }}>{t.req}</h3>
-              <p className="ds-notes">{t.perk}</p>
+          {tiers.map((tier) => (
+            <div className="ds-card" key={tier.name} style={{ padding: 24 }}>
+              <h3 style={{ fontSize: 18, margin: "0 0 4px" }}>{tier.name}</h3>
+              <p className="ds-muted" style={{ fontSize: 13.5, margin: "0 0 10px" }}>
+                {tier.req}
+              </p>
+              <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--muted)", margin: 0 }}>{tier.perk}</p>
             </div>
           ))}
         </div>
 
         <div className="ds-panel">
-          <p className="ds-eyebrow">Your balance</p>
           <div className="ds-stock-list">
             <div className="ds-stock-row">
               <span className="ds-pin">⚪</span>
               <div>
-                <b>No account signed in</b>
-                <small>Points appear once customer accounts ship — orders already placed are kept</small>
+                <b>{t("loyaltyPage.noAccount")}</b>
+                <small>{t("loyaltyPage.noAccountSub")}</small>
               </div>
               <span className="ds-end">—</span>
             </div>
           </div>
-          <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 14 }}>
-            Deliberately not showing a fake points balance: the programme is designed, the account
-            system that would carry it is not built yet.
-          </p>
+          <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 14 }}>{t("loyaltyPage.disclaimer")}</p>
         </div>
       </div>
     </div>

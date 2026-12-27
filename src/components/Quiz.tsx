@@ -84,7 +84,6 @@ export function Quiz({
   return (
     <div className="ds-panel ds-quiz-grid" data-reveal-single="">
       <div>
-        <p className="ds-eyebrow">{copy.eyebrow}</p>
         <h2 className="ds-quiz-title">{copy.title}</h2>
         <p className="ds-quiz-sub">{copy.sub}</p>
 
@@ -109,7 +108,6 @@ export function Quiz({
       </div>
 
       <div className="ds-quiz-side">
-        <p className="ds-eyebrow">{copy.match}</p>
         <div className="ds-quiz-result">
           <div className="ds-quiz-art">
             <span className="ds-stage-glow" aria-hidden="true" />

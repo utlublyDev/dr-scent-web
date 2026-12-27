@@ -1,4 +1,4 @@
-import { medusa } from "./medusa"
+import { clientForRegion, medusa } from "./medusa"
 import type { Product, Region } from "./types"
 
 export type { Product, Region, Variant, Cart, CartItem, Order } from "./types"
@@ -29,7 +29,9 @@ export async function getRegion(idOrCurrency?: string): Promise<Region> {
 
 /** Products visible to this storefront's publishable key (App channel), priced for the region. */
 export async function listProducts(regionId: string, limit = 24): Promise<Product[]> {
-  const res = (await medusa.store.product.list({
+  // the market's key owns the channel that decides which products this country can buy
+  const client = await clientForRegion(await getRegion(regionId))
+  const res = (await client.store.product.list({
     region_id: regionId,
     limit,
     fields: "*variants.calculated_price",
@@ -38,7 +40,8 @@ export async function listProducts(regionId: string, limit = 24): Promise<Produc
 }
 
 export async function getProductByHandle(handle: string, regionId: string): Promise<Product | null> {
-  const res = (await medusa.store.product.list({
+  const client = await clientForRegion(await getRegion(regionId))
+  const res = (await client.store.product.list({
     handle,
     region_id: regionId,
     limit: 1,

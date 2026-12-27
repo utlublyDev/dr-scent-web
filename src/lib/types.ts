@@ -38,11 +38,21 @@ export type Product = {
   collection?: { title?: string | null } | null
   thumbnail?: string | null
   images?: { id: string; url: string }[]
+  /** Medusa's product options — used for the "Format" row on the product page and quick view */
+  options?: { id: string; title: string; values?: { value: string }[] }[]
+  /** Only requested with `*categories` (shop-the-room devices) */
+  categories?: { id: string; name: string; handle: string }[]
+  metadata?: Record<string, unknown> | null
   variants?: Variant[]
 }
 
 export type CartItem = {
   id: string
+  variant_id?: string | null
+  /** gross line total — with tax-inclusive prices this is what the shopper pays */
+  total?: number | null
+  tax_total?: number | null
+  is_tax_inclusive?: boolean | null
   thumbnail?: string | null
   title?: string | null
   product_title?: string | null
@@ -59,10 +69,20 @@ export type CartItem = {
 export type Cart = {
   id: string
   currency_code?: string | null
+  region_id?: string | null
+  email?: string | null
   items?: CartItem[]
   item_subtotal?: number | null
   subtotal?: number | null
   total?: number | null
+  shipping_total?: number | null
+  shipping_subtotal?: number | null
+  tax_total?: number | null
+  discount_total?: number | null
+  shipping_methods?: { id: string; shipping_option_id?: string | null; amount?: number | null }[] | null
+  shipping_address?: Record<string, unknown> | null
+  promotions?: { id: string; code?: string | null }[] | null
+  item_total?: number | null
 }
 
 export type OrderItem = {

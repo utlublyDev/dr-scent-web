@@ -34,7 +34,6 @@ export default async function AccountPage() {
     <div className="ds-wrap ds-account-page">
       <div className="ds-cart-head">
         <div>
-          <p className="ds-eyebrow">{ar ? "حسابي" : "Account"}</p>
           <h1>{name}</h1>
           <p className="ds-muted">
             {customer.email}

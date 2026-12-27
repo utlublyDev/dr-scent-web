@@ -1,16 +1,30 @@
-import { medusa } from "./medusa"
+import { clientForRegion, storeClient } from "./medusa"
+import { getRegion } from "./data"
+import { getActiveRegion } from "./region"
 import type { Cart, Product, Region } from "./types"
+
+/**
+ * The market's own publishable key. Assortment is per sales channel in Medusa, and each market key
+ * is bound to its own channel — reading the catalogue with the shared key showed every country the
+ * same 66 products, whatever the selector said.
+ */
+async function marketClient(regionId: string) {
+  const region = await getRegion(regionId)
+  return clientForRegion(region)
+}
 
 /** Product categories (real records, created by scripts/setup-categories.mjs). */
 export type Category = { id: string; name: string; handle: string; description?: string | null }
 
 export async function getCategories(): Promise<Category[]> {
-  const res = await medusa.store.category.list({ limit: 50, order: "name" })
+  const client = await storeClient()
+  const res = await client.store.category.list({ limit: 50, order: "name" })
   return (res.product_categories ?? []) as unknown as Category[]
 }
 
 export async function getCategoryByHandle(handle: string): Promise<Category | null> {
-  const res = await medusa.store.category.list({ handle, limit: 1 })
+  const client = await storeClient()
+  const res = await client.store.category.list({ handle, limit: 1 })
   return ((res.product_categories ?? [])[0] as unknown as Category) ?? null
 }
 
@@ -19,13 +33,67 @@ export async function listProducts(
   regionId: string,
   opts: { categoryId?: string; limit?: number } = {}
 ): Promise<Product[]> {
-  const res = await medusa.store.product.list({
+  const client = await marketClient(regionId)
+  const res = await client.store.product.list({
     region_id: regionId,
     limit: opts.limit ?? 100,
     fields: "*variants.calculated_price,*images",
     ...(opts.categoryId ? { category_id: [opts.categoryId] } : {}),
   })
   return (res.products ?? []) as unknown as Product[]
+}
+
+/** Exact products by handle — one request, used by the shop-the-room devices. */
+export async function listProductsByHandle(regionId: string, handles: string[]): Promise<Product[]> {
+  if (handles.length === 0) return []
+  const client = await marketClient(regionId)
+  const res = await client.store.product.list({
+    region_id: regionId,
+    handle: handles,
+    limit: handles.length,
+    fields: "*variants.calculated_price,*images,*categories",
+  })
+  return (res.products ?? []) as unknown as Product[]
+}
+
+/**
+ * Catalogue titles in the visitor's language for a set of handles. Order lines and cart lines hold a
+ * title *snapshot* taken when they were written, so in Arabic the snapshot is English and has to be
+ * overlaid for display — the record itself is never rewritten.
+ */
+export async function titlesForHandles(handles: string[]): Promise<Record<string, string>> {
+  if (!handles.length) return {}
+  const region = await getActiveRegion()
+  const products = await listProductsByHandle(region.id, handles)
+  const byHandle = new Map(products.map((p) => [p.handle, p.title]))
+  return Object.fromEntries(handles.map((h) => [h, byHandle.get(h) ?? ""]))
+}
+
+/** A category's products plus that category's true total — one request, used by the home rails. */
+export async function listCategoryRail(
+  regionId: string,
+  categoryId: string,
+  limit = 8
+): Promise<{ products: Product[]; count: number }> {
+  const client = await marketClient(regionId)
+  const res = (await client.store.product.list({
+    region_id: regionId,
+    limit,
+    fields: "*variants.calculated_price,*images",
+    category_id: [categoryId],
+  })) as unknown as { products?: Product[]; count?: number }
+  return { products: res.products ?? [], count: res.count ?? 0 }
+}
+
+/** How many published products sit in a category — one cheap call, no product payload. */
+export async function countProducts(regionId: string, categoryId?: string): Promise<number> {
+  const client = await marketClient(regionId)
+  const res = (await client.store.product.list({
+    region_id: regionId,
+    limit: 1,
+    ...(categoryId ? { category_id: [categoryId] } : {}),
+  })) as unknown as { count?: number }
+  return res.count ?? 0
 }
 
 export type ReviewRow = {
@@ -97,9 +165,20 @@ export async function getAvailability(variantId: string): Promise<Availability> 
   return data ?? { variant_id: variantId, tracked: false, locations: [] }
 }
 
+/**
+ * Write a review. The backend refuses unless `order_id` names a delivered order that contains the
+ * product, so `order_id` is not optional — it is the proof.
+ */
 export async function postReview(
   productId: string,
-  body: { customer_name: string; customer_email?: string; rating: number; title?: string; body?: string }
+  body: {
+    order_id: string
+    customer_name?: string
+    customer_email?: string
+    rating: number
+    title?: string
+    body?: string
+  }
 ): Promise<{ ok: boolean; error?: string }> {
   const r = await fetch(`${BACKEND}/store/products/${productId}/reviews`, {
     method: "POST",

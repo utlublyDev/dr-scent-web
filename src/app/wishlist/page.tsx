@@ -33,7 +33,6 @@ export default async function WishlistPage() {
     <div className="ds-wrap">
       <div className="ds-cart-head">
         <div>
-          <p className="ds-eyebrow">{t("nav.wishlist")}</p>
           <h1>{t("wish.title")}</h1>
           <p className="ds-muted">
             {handles.length} {handles.length === 1 ? t("cart.unitOne") : t("cart.units")} ·{" "}

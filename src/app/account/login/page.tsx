@@ -26,7 +26,6 @@ export default async function LoginPage({
   return (
     <div className="ds-wrap ds-auth-page">
       <div className="ds-auth-card" data-reveal-single="">
-        <p className="ds-eyebrow">{ar ? "حسابي" : "Account"}</p>
         <h1>{ar ? "تسجيل الدخول" : "Sign in"}</h1>
         <p className="ds-muted">
           {ar

@@ -1,0 +1,16 @@
+{
+ "slug": "cancel-order",
+ "source": "https://dr-scent.com/cancel-order/",
+ "title": "Order Cancellation Request",
+ "modified": "2026-10-13T15:21:51",
+ "blocks": [
+  {
+   "h": 1,
+   "t": "Request for Order Cancellation"
+  },
+  {
+   "p": "If you want to request for cancellation of an order please note that you should refer to our cancellation policy here first and then fill in the form below."
+  }
+ ],
+ "images": []
+}

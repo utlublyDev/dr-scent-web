@@ -1,28 +1,34 @@
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
-import { Inter, El_Messiri } from "next/font/google"
+import { El_Messiri, Inter } from "next/font/google"
 import "./globals.css"
 import "./dr-scent.css"
 
-import { getCart } from "@/lib/cart"
+import { getCart, localizeCartTitles } from "@/lib/cart"
 import { getCategories } from "@/lib/catalog"
 import { getActiveRegion, getRegions } from "@/lib/region"
 import { getWishlist } from "@/lib/wishlist"
 import { getCustomer } from "@/lib/auth"
 import { dirOf, getLocale, translator } from "@/lib/i18n"
-import { setLocale } from "@/lib/session"
+import { LocaleSwitch } from "@/components/LocaleSwitch"
 import { RegionSelect } from "@/components/RegionSelect"
 import { HeaderNav } from "@/components/HeaderNav"
 import { CartProvider, CartButton } from "@/components/cart-ui"
 import { CartDrawer, type DrawerLine } from "@/components/CartDrawer"
 import { TabBar } from "@/components/TabBar"
+import { ChatWidget } from "@/components/chat-widget/ChatWidget"
 import { artFor } from "@/components/ProductStage"
 
 export const instant = false
 
+/* One Latin face for the whole English UI — Inter, headlines included.
+   Inter is a variable font with a real italic cut, so the mockup's italic accents (hero `em`,
+   pull-quotes, the scent caption) stay real italics instead of a synthesised slant. The
+   `opsz` axis is left at its default: next/font does not expose it, and 14 is the correct
+   optical size for the 12–19px body/price work that dominates the page. */
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  style: ["normal", "italic"],
   variable: "--font-inter",
   display: "swap",
 })
@@ -37,14 +43,14 @@ const messiri = El_Messiri({
 })
 
 export const metadata: Metadata = {
-  title: "Dr. Scent — Breathe of Joy",
+  title: "Dr. Scent — Breeze of Joy",
   description:
     "Premium home and commercial scenting across the GCC: diffusers, aroma oils and refills, delivered.",
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0B0B0F",
-  colorScheme: "dark",
+  themeColor: "#FAF8F4",
+  colorScheme: "light",
 }
 
 const COUNTRY_LABEL: Record<string, string> = {
@@ -54,6 +60,16 @@ const COUNTRY_LABEL: Record<string, string> = {
   kwd: "🇰🇼 Kuwait · KWD",
   bhd: "🇧🇭 Bahrain · BHD",
   omr: "🇴🇲 Oman · OMR",
+}
+
+/* The selector is chrome, not catalogue data — an Arabic shopper should not read "Qatar · QAR". */
+const COUNTRY_LABEL_AR: Record<string, string> = {
+  aed: "🇦🇪 الإمارات · AED",
+  sar: "🇸🇦 السعودية · SAR",
+  qar: "🇶🇦 قطر · QAR",
+  kwd: "🇰🇼 الكويت · KWD",
+  bhd: "🇧🇭 البحرين · BHD",
+  omr: "🇴🇲 عُمان · OMR",
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -77,6 +93,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const units = (cart?.items ?? []).reduce((s, i) => s + (i.quantity ?? 0), 0)
   const currency = cart?.currency_code ?? active.currency_code ?? "aed"
 
+  // a line item keeps the title snapshot from the language it was added in — in Arabic, show the
+  // catalogue's current-language title instead
+  const titles = locale === "ar" ? await localizeCartTitles(cart) : {}
   const lines: DrawerLine[] = (cart?.items ?? []).map((item) => {
     const handle = item.product_handle ?? item.product?.handle ?? ""
     const art = artFor(handle)
@@ -84,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return {
       id: item.id,
       handle,
-      title: item.product_title ?? item.title ?? "",
+      title: titles[handle] || item.product_title || item.title || "",
       variant: item.variant_title ?? item.variant?.title ?? null,
       qty: item.quantity ?? 1,
       unitPrice: unit,
@@ -96,10 +115,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   })
 
+  const countryLabels = locale === "ar" ? COUNTRY_LABEL_AR : COUNTRY_LABEL
   const options = regions.map((r: { id: string; name: string; currency_code?: string }) => ({
     id: r.id,
     label:
-      COUNTRY_LABEL[r.currency_code?.toLowerCase() ?? ""] ??
+      countryLabels[r.currency_code?.toLowerCase() ?? ""] ??
       `${r.name} · ${r.currency_code?.toUpperCase() ?? ""}`,
     current: r.id === active.id,
   }))
@@ -149,12 +169,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="ds-header-actions">
                 <RegionSelect regions={options} label={t("header.market")} />
 
-                <form action={setLocale} className="ds-lang-form">
-                  <input type="hidden" name="locale" value={other} />
-                  <button className="ds-lang-btn" aria-label={t("header.langLabel")} title={t("header.langLabel")}>
-                    {t("header.lang")}
-                  </button>
-                </form>
+                <LocaleSwitch locale={other} label={t("header.lang")} title={t("header.langLabel")} />
 
                 <Link
                   href={customer ? "/account" : "/account/login"}
@@ -200,14 +215,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div>
                 <div className="ds-logo ds-logo-mark ds-logo-foot">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/dr-scent-logo-ink.svg" alt="Dr. Scent — Breeze of Joy" width={168} height={153} />
+                  <img src="/brand/dr-scent-logo.svg" alt="Dr. Scent — Breeze of Joy" width={168} height={153} />
                 </div>
                 <p className="ds-footer-markets">{t("footer.markets")}</p>
-                <div className="ds-tech-strip">
-                  <span>Medusa v2</span>
-                  <span>Tabby · Tamara</span>
-                  <span>Click &amp; collect</span>
-                </div>
               </div>
 
               <div>
@@ -222,16 +232,64 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
 
               <div>
-                <h4>{t("footer.account")}</h4>
+                <h4>{t("footer.company")}</h4>
                 <ul>
                   <li>
-                    <Link href="/device">{t("nav.device")}</Link>
+                    <Link href="/about">{t("footer.about")}</Link>
                   </li>
                   <li>
-                    <Link href="/subscribe">{t("nav.subscribe")}</Link>
+                    <Link href="/scent-solutions">{t("footer.solutions")}</Link>
                   </li>
                   <li>
-                    <Link href="/loyalty">{t("nav.loyalty")}</Link>
+                    <Link href="/franchise">{t("footer.franchise")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/rentals">{t("footer.rentals")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/partnerships">{t("footer.partnerships")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/membership">{t("footer.membership")}</Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4>{t("footer.help")}</h4>
+                <ul>
+                  <li>
+                    <Link href="/faq">{t("footer.faq")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/delivery">{t("footer.delivery")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/payment">{t("footer.payment")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/returns">{t("footer.returns")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/cancel-order">{t("footer.cancelOrder")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/contact">{t("footer.contact")}</Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4>{t("footer.legal")}</h4>
+                <ul>
+                  <li>
+                    <Link href="/privacy">{t("footer.privacy")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/terms">{t("footer.terms")}</Link>
+                  </li>
+                  <li>
+                    <Link href="/membership-terms">{t("footer.membershipTerms")}</Link>
                   </li>
                   <li>
                     <Link href={customer ? "/account" : "/account/login"}>{t("nav.account")}</Link>
@@ -242,19 +300,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <li>
                     <Link href="/wishlist">{t("nav.wishlist")}</Link>
                   </li>
-                  <li>
-                    <Link href="/cart">{t("nav.cart")}</Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h4>{t("footer.help")}</h4>
-                <ul>
-                  <li>{t("footer.shipping")}</li>
-                  <li>{t("footer.warranty")}</li>
-                  <li>{t("footer.contact")}</li>
-                  <li>care@dr-scent.com</li>
                 </ul>
               </div>
             </div>
@@ -263,7 +308,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span>
                 © {new Date().getFullYear()} Dr. Scent. {t("footer.rights")}
               </span>
-              <span>{t("footer.built")}</span>
             </div>
           </footer>
 
@@ -277,6 +321,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               loyalty: t("nav.loyalty"),
               cart: t("nav.cart"),
             }}
+          />
+
+          {/* The consultant lives on every page, inside the cart provider so a product card's
+              "Add to cart" opens the same drawer the rest of the storefront uses. */}
+          <ChatWidget
+            locale={locale}
+            market={active.currency_code}
+            currency={currency}
+            cartId={cart?.id ?? null}
           />
 
           <CartDrawer

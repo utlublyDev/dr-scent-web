@@ -106,9 +106,8 @@ export function CartDrawer({
         <div className="ds-drawer-head">
           <h3>
             {copy.title}{" "}
-            <span className="ds-drawer-count">
-              {lines.length ? `(${lines.length} · ${units} ${copy.units})` : ""}
-            </span>
+            {/* units, not "2 lines · 6 items": one number is what a shopper can act on */}
+            <span className="ds-drawer-count">{lines.length ? `(${units} ${copy.units})` : ""}</span>
           </h3>
           <button ref={closeRef} className="ds-drawer-close" onClick={close} aria-label={copy.close}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">

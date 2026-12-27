@@ -1,17 +1,38 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { getLocale, translator } from "@/lib/i18n"
-import { claimOrder, getDeviceOrders } from "@/lib/orders"
+import { claimOrder, getMyOrders } from "@/lib/orders"
 import { deliveryBadge, deliveryKey, deliveryLabel } from "@/lib/order-state"
 
 export const instant = false
 
-export const metadata: Metadata = { title: "Your orders — Dr. Scent" }
+/* Each order carries the market it was placed in. The header selector only says where the shopper
+   is shopping *now*, so the row has to name its own market or a QAR total looks like a bug. */
+const MARKET: Record<string, { en: string; ar: string }> = {
+  aed: { en: "UAE", ar: "الإمارات" },
+  sar: { en: "Saudi Arabia", ar: "السعودية" },
+  qar: { en: "Qatar", ar: "قطر" },
+  kwd: { en: "Kuwait", ar: "الكويت" },
+  bhd: { en: "Bahrain", ar: "البحرين" },
+  omr: { en: "Oman", ar: "عُمان" },
+}
+
+const marketLabel = (currency: string, ar: boolean) => {
+  const m = MARKET[(currency ?? "").toLowerCase()]
+  return m ? `${ar ? m.ar : m.en} · ${currency.toUpperCase()}` : currency.toUpperCase()
+}
+
+/** The tab title follows the visitor's language, like every other page. */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  return { title: locale === "ar" ? "طلباتك — Dr. Scent" : "Your orders — Dr. Scent" }
+}
 
 
 
 export default async function OrdersPage() {
-  const [locale, orders] = await Promise.all([getLocale(), getDeviceOrders()])
+  const [locale, mine] = await Promise.all([getLocale(), getMyOrders()])
+  const { orders, signedIn } = mine
   const t = translator(locale)
   const ar = locale === "ar"
 
@@ -35,16 +56,19 @@ export default async function OrdersPage() {
     <div className="ds-wrap ds-orders-page">
       <div className="ds-cart-head">
         <div>
-          <p className="ds-eyebrow">{ar ? "حسابي" : "Account"}</p>
           <h1>{ar ? "طلباتك" : "Your orders"}</h1>
           <p className="ds-muted">
             {orders.length
               ? ar
                 ? `${orders.length} ${orders.length === 1 ? "طلب" : "طلبات"}`
                 : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`
-              : ar
-                ? "لا طلبات على هذا الجهاز بعد"
-                : "No orders on this device yet"}
+              : signedIn
+                ? ar
+                  ? "لا طلبات على حسابك بعد"
+                  : "No orders on your account yet"
+                : ar
+                  ? "لا طلبات على هذا الجهاز بعد"
+                  : "No orders on this device yet"}
           </p>
         </div>
         <Link className="ds-link-btn" href="/shop">
@@ -59,9 +83,13 @@ export default async function OrdersPage() {
           </div>
           <h4>{ar ? "لا طلبات بعد" : "No orders yet"}</h4>
           <p>
-            {ar
-              ? "بعد إتمام أي طلب سيظهر هنا مع حالته وإجماليه. الطلبات من جهاز آخر يمكن إضافتها بالرقم أدناه."
-              : "Once you complete a checkout it will appear here with its status and total. Orders placed on another device can be added by id below."}
+            {signedIn
+              ? ar
+                ? "الطلبات المرتبطة بحسابك تظهر هنا — من أي جهاز. لا تُعرض طلبات الآخرين على هذا الجهاز."
+                : "Orders that belong to your account appear here, on any device. Guest orders placed on this device are not shown to your account unless they carry your email."
+              : ar
+                ? "بعد إتمام أي طلب سيظهر هنا مع حالته وإجماليه. الطلبات من جهاز آخر يمكن إضافتها بالرقم أدناه."
+                : "Once you complete a checkout it will appear here with its status and total. Orders placed on another device can be added by id below."}
           </p>
           <Link className="ds-btn ds-btn-gold" href="/shop">
             {t("drawer.browse")}
@@ -89,6 +117,9 @@ export default async function OrdersPage() {
                 {deliveryLabel(deliveryKey({ status: o.status, fulfillment_status: o.fulfillmentStatus }), ar)}
               </span>
               <b className="ds-order-row-total">{money(o.total, o.currency)}</b>
+              {/* an order keeps the market it was placed in — say which one, so a QAR order under
+                  the UAE selector reads as history, not as a currency bug */}
+              <span className="ds-order-row-market">{marketLabel(o.currency, ar)}</span>
               <Link className="ds-btn ds-btn-ghost ds-order-row-btn" href={`/order/${o.id}`}>
                 {ar ? "عرض" : "View"}
               </Link>
@@ -100,8 +131,8 @@ export default async function OrdersPage() {
         </ul>
       )}
 
+      {!signedIn && (
       <section className="ds-claim" aria-labelledby="claim-head">
-        <p className="ds-eyebrow">{ar ? "طلب من جهاز آخر" : "Order from another device"}</p>
         <h2 id="claim-head">{ar ? "أضف طلباً إلى هذه القائمة" : "Add an order to this list"}</h2>
         <p className="ds-muted">
           {ar
@@ -122,6 +153,7 @@ export default async function OrdersPage() {
           </button>
         </form>
       </section>
+      )}
     </div>
   )
 }

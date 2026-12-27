@@ -23,6 +23,24 @@ export async function setLocale(formData: FormData) {
 }
 
 /**
+ * Same switch without the redirect — used by the header toggle, which stays on the page and simply
+ * refreshes it. A redirect would round-trip through the router's cache and could hand back the
+ * previous language's markup.
+ */
+export async function switchLocale(wanted: string): Promise<Locale> {
+  const next: Locale = wanted === "ar" ? "ar" : "en"
+  const jar = await cookies()
+  jar.set(LOCALE_COOKIE, next, {
+    httpOnly: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  })
+  revalidatePath("/", "layout")
+  return next
+}
+
+/**
  * Anonymous "scent space" id.
  *
  * Devices, loyalty and subscriptions need an identity before a shopper ever signs in. Rather than

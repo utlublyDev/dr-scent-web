@@ -90,13 +90,19 @@ export function amountDue(order: InvoiceOrder): number {
   return order.total ?? 0
 }
 
-export function providerLabel(providerId: string | null | undefined) {
-  const map: Record<string, string> = {
+export function providerLabel(providerId: string | null | undefined, arabic = false) {
+  const en: Record<string, string> = {
     pp_system_default: "System payment provider (test)",
     pp_stripe_stripe: "Card · Stripe",
     pp_tabby_tabby: "Tabby — pay in 4",
     pp_tamara_tamara: "Tamara — pay in 4",
   }
+  const ar: Record<string, string> = {
+    pp_system_default: "مزود دفع نظامي (اختباري)",
+    pp_stripe_stripe: "بطاقة · Stripe",
+    pp_tabby_tabby: "تابي — ٤ دفعات",
+    pp_tamara_tamara: "تمارا — ٤ دفعات",
+  }
   if (!providerId) return "—"
-  return map[providerId] ?? providerId
+  return (arabic ? ar : en)[providerId] ?? providerId
 }

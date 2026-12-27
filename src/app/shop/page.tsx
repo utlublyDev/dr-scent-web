@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { getActiveRegion } from "@/lib/region"
-import { getCategories, getCategoryByHandle, listProducts, getGlobalReviews } from "@/lib/catalog"
+import { countProducts, getCategories, getCategoryByHandle, listProducts, getGlobalReviews } from "@/lib/catalog"
 import { getLocale, translator } from "@/lib/i18n"
 import { getWishlist } from "@/lib/wishlist"
 import { ProductCard } from "@/components/ProductCard"
@@ -34,6 +34,11 @@ export default async function ShopPage({
 
   let products = await listProducts(region.id, { limit: 100, categoryId: active?.id })
 
+  /* Only offer the categories this market actually carries: a Kuwaiti shopper should not see an
+     "Aerosol Air Freshener" filter that opens onto an empty grid. */
+  const categoryCounts = await Promise.all(categories.map((c) => countProducts(region.id, c.id)))
+  const visibleCategories = categories.filter((_, i) => categoryCounts[i] > 0)
+
   if (sort === "low" || sort === "high") {
     const amount = (p: (typeof products)[number]) =>
       p.variants?.[0]?.calculated_price?.calculated_amount ?? 0
@@ -54,14 +59,13 @@ export default async function ShopPage({
       <div className="ds-wrap">
         <div className="ds-sec-head">
           <div>
-            <p className="ds-eyebrow">{active ? name(active) : t("sec.catalogue")}</p>
             <h2>{active ? name(active) : t("sec.categories")}</h2>
             <p>
               {products.length} {t("sec.productsN")} · {currency.toUpperCase()}
             </p>
           </div>
           <Link className="ds-link-btn" href="/cart">
-            {t("nav.cart")} <span aria-hidden="true">→</span>
+            {locale === "ar" ? "عرض السلة" : "View cart"} <span aria-hidden="true">→</span>
           </Link>
         </div>
 
@@ -69,7 +73,7 @@ export default async function ShopPage({
           <Link className={`ds-chip${!active ? " ds-active" : ""}`} href="/shop">
             {t("sec.all")}
           </Link>
-          {categories.map((c) => (
+          {visibleCategories.map((c) => (
             <Link
               key={c.id}
               className={`ds-chip${active?.id === c.id ? " ds-active" : ""}`}

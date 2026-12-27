@@ -6,7 +6,6 @@ import { getAvailability, getProductReviews, payIn4 } from "@/lib/catalog"
 import { getLocale, translator } from "@/lib/i18n"
 import { getWishlist } from "@/lib/wishlist"
 import { PdpBuy } from "@/components/PdpBuy"
-import { ReviewForm } from "@/components/ReviewForm"
 import { ProductStage } from "@/components/ProductStage"
 import { Stars, ProductCard } from "@/components/ProductCard"
 import { WishButton } from "@/components/WishButton"
@@ -49,9 +48,31 @@ export default async function ProductPage({
   const onSale = typeof original === "number" && typeof price === "number" && original > price
   const category = (product as unknown as { metadata?: { category?: string } }).metadata?.category
   const images = (product.images ?? []).map((i) => i.url).filter(Boolean)
+  /* Catalogue copy first; the shop has no description field filled in, so the fallback is a
+     dictionary string — an English fallback would leak English into every Arabic product page. */
   const description =
     product.description ??
-    `${category ?? "Fragrance"} from the Dr. Scent collection. Prices, stock and reviews on this page come straight from the live catalogue.`
+    (locale === "ar"
+      ? t("pdp.descFallback")
+      : `${category ?? "Fragrance"} ${t("pdp.descSuffix")}`)
+
+  /* Detail rows are read off the record, never written by hand: the option value Medusa stores
+     ("Standard"), the variant SKU, the live availability total and the category the product sits
+     in. A row whose value is missing is not rendered at all. */
+  const sku = product.variants?.[0]?.sku ?? null
+  const format = (product.options ?? [])[0]?.values?.[0]?.value ?? null
+  const stockTotal = availability?.locations?.reduce((n, l) => n + l.available, 0) ?? 0
+  const detailRows: { k: string; v: string }[] = [
+    { k: t("pdp.detailCategory"), v: category ?? "" },
+    { k: t("pdp.detailFormat"), v: format ?? "" },
+    { k: t("pdp.detailSku"), v: sku ?? "" },
+    {
+      k: t("pdp.detailStock"),
+      v: availability?.locations?.length ? `${stockTotal} ${t("sec.inStockN")}` : t("sec.untracked"),
+    },
+    { k: t("pdp.detailDelivery"), v: t("pdp.detailDeliveryValue") },
+    { k: t("pdp.detailPayment"), v: "Tabby · Tamara · Card" },
+  ].filter((r) => r.v)
 
   const filtered = stars ? reviews.filter((r) => Math.round(r.rating) === Number(stars)) : reviews
   const dist = summary.distribution ?? {}
@@ -103,7 +124,6 @@ export default async function ProductPage({
         </div>
 
         <div className="ds-pd">
-          <p className="ds-eyebrow">{category ?? "Dr. Scent"}</p>
           <h1>{product.title}</h1>
 
           <div className="ds-rating-row" style={{ gap: 12 }}>
@@ -166,26 +186,6 @@ export default async function ProductPage({
             </div>
           </div>
 
-          <p className="ds-opt-label">{t("pdp.stock")}</p>
-          <div className="ds-stock-list">
-            {(availability?.locations ?? []).map((l) => (
-              <div className="ds-stock-row" key={l.id}>
-                <span className="ds-pin" aria-hidden="true">
-                  📍
-                </span>
-                <div>
-                  <b>{l.name}</b>
-                  <small>{l.pickup ? t("sec.collectInStore") : t("sec.shipsFrom")}</small>
-                </div>
-                <span className="ds-end">
-                  <span className={`ds-dot ${l.available > 0 ? "ds-g" : "ds-r"}`} aria-hidden="true" />
-                  {l.available > 0 ? `${l.available} ${t("sec.inStockN")}` : t("sec.outOfStock")}
-                </span>
-              </div>
-            ))}
-            {!availability?.locations?.length && <p className="ds-muted">{t("sec.untracked")}</p>}
-          </div>
-
           <div className="ds-spec-grid">
             <div className="ds-spec">
               <b>60 m²</b>
@@ -207,12 +207,31 @@ export default async function ProductPage({
         </div>
       </div>
 
+      {/* ------------------------------- DETAILS -------------------------------- */}
+      <section className="ds-section ds-section-tight" id="details">
+        <div className="ds-wrap">
+          <div className="ds-pd-details" data-reveal-single="">
+            <div>
+              <h2>{t("pdp.detailsTitle")}</h2>
+              <p className="ds-pd-details-desc">{description.replace(/<[^>]+>/g, " ")}</p>
+            </div>
+            <dl className="ds-pd-detail-list">
+              {detailRows.map((r) => (
+                <div key={r.k}>
+                  <dt>{r.k}</dt>
+                  <dd dir="auto">{r.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
       {/* -------------------------------- REVIEWS ------------------------------- */}
       <section className="ds-section" id="reviews">
         <div className="ds-wrap">
           <div className="ds-sec-head">
             <div>
-              <p className="ds-eyebrow">{t("sec.reviewsEyebrow")}</p>
               <h2>{t("sec.ratedBy")}</h2>
             </div>
           </div>
@@ -290,28 +309,22 @@ export default async function ProductPage({
                       ✧
                     </div>
                     <h4>{t("review.none")}</h4>
-                    <p>{t("review.beFirst")}</p>
+                    <p>{t("review.noneBody")}</p>
                   </div>
                 )}
               </div>
             </div>
 
-            <div>
-              <ReviewForm
-                productId={product.id}
-                productHandle={product.handle}
-                copy={{
-                  write: t("review.write"),
-                  rating: t("review.rating"),
-                  name: t("review.name"),
-                  email: t("review.email"),
-                  title: t("review.title"),
-                  body: t("review.body"),
-                  submit: t("review.submit"),
-                  thanks: t("review.thanks"),
-                }}
-              />
-            </div>
+            {/* No review input here on purpose: a rating can only be written by someone the
+                product was actually delivered to, so the form lives on the order page and only
+                appears there once the order's fulfilment reads as delivered. */}
+            <aside className="ds-rv-after">
+              <b>{t("review.afterTitle")}</b>
+              <p>{t("review.afterBody")}</p>
+              <Link className="ds-btn ds-btn-ghost" href="/orders">
+                {t("review.afterCta")}
+              </Link>
+            </aside>
           </div>
         </div>
       </section>
@@ -322,7 +335,6 @@ export default async function ProductPage({
           <div className="ds-wrap">
             <div className="ds-sec-head">
               <div>
-                <p className="ds-eyebrow">{t("sec.catalogue")}</p>
                 <h2>{t("sec.loved")}</h2>
               </div>
               <Link className="ds-link-btn" href="/shop">
