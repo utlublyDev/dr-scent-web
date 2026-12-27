@@ -138,12 +138,14 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     subtitleAssistant: "Shopping assistant",
     menu: "More options",
     talkToHuman: "Talk to a human",
-    bestSellersPrompt: "what are your best selling fabric sprays?",
+    // Phase 14 (Fix A): the store answers best sellers and offers for real now, so the pill
+    // and the chips send what they say.
+    bestSellersPrompt: "show me your best sellers",
     starterChips: [
-      { label: "Best sellers", prompt: "what are your best selling fabric sprays?" },
-      { label: "Diffusers", prompt: "what are your best selling diffuser?" },
-      { label: "Aroma oils", prompt: "what are your best selling aroma oils?" },
-      { label: "Gift sets", prompt: "what are your best selling gift sets?" },
+      { label: "Best sellers", prompt: "show me your best sellers" },
+      { label: "Today's offers", prompt: "what are today's offers?" },
+      { label: "Diffusers", prompt: "what diffuser do you recommend for a living room?" },
+      { label: "Aroma oils", prompt: "show me your aroma oils" },
     ],
   },
   ar: {
@@ -206,12 +208,12 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     subtitleAssistant: "مساعد التسوق",
     menu: "خيارات",
     talkToHuman: "التحدث مع موظف",
-    bestSellersPrompt: "ما أكثر معطرات الأقمشة مبيعاً؟",
+    bestSellersPrompt: "أرني الأكثر مبيعاً",
     starterChips: [
-      { label: "الأكثر مبيعاً", prompt: "ما أكثر معطرات الأقمشة مبيعاً؟" },
-      { label: "أجهزة التعطير", prompt: "ما أكثر أجهزة تعطير مبيعاً؟" },
-      { label: "الزيوت العطرية", prompt: "ما أكثر الزيوت العطرية مبيعاً؟" },
-      { label: "أطقم الهدايا", prompt: "ما أكثر أطقم الهدايا مبيعاً؟" },
+      { label: "الأكثر مبيعاً", prompt: "أرني الأكثر مبيعاً" },
+      { label: "عروض اليوم", prompt: "عندكم عروض اليوم؟" },
+      { label: "أجهزة التعطير", prompt: "وش تنصحني بجهاز تعطير لغرفة الجلوس؟" },
+      { label: "الزيوت العطرية", prompt: "أرني الزيوت العطرية" },
     ],
   },
 };
