@@ -17,6 +17,17 @@ const TOKEN_KEY = "drscent_chat_token"
 const MAX_MESSAGES = 200
 const MAX_BACKOFF_MS = 20_000
 
+export type ChatVariant = {
+  id: string
+  title: string
+  price: string
+  /** Numeric price for the live qty total, when the API sent it. */
+  amount?: number | null
+  currency: string
+  inStock: boolean
+  sku?: string | null
+}
+
 export type ChatCard = {
   title: string
   handle: string
@@ -26,6 +37,8 @@ export type ChatCard = {
   variantId: string | null
   url: string | null
   inStock: boolean
+  /** Every purchasable option (Phase 15): a card with more than one opens the in-chat picker. */
+  variants?: ChatVariant[]
 }
 
 export type ChatMessage = {

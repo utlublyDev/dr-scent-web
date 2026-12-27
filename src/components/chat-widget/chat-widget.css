@@ -471,3 +471,122 @@
   .ds-chat-panel,
   .ds-chat-typing span { transition: none; animation: none; }
 }
+
+/* ---- Phase 15: in-chat add-to-cart completion --------------------------- */
+.ds-chat-card-in { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.ds-chat-in-cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 100%;
+  border-radius: 999px;
+  border: 1px solid rgba(21, 115, 71, 0.35);
+  background: rgba(21, 115, 71, 0.08);
+  color: var(--color-success, #157347);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+[dir="rtl"] .ds-chat-in-cart { font-family: var(--font-arabic); }
+.ds-chat-picker { display: flex; flex-direction: column; gap: 7px; }
+.ds-chat-variants { display: flex; flex-wrap: wrap; gap: 5px; }
+.ds-chat-variant {
+  border: 1px solid var(--color-line, #e4ddd2);
+  background: #fff;
+  color: #3d3324;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  padding: 5px 9px;
+  cursor: pointer;
+  line-height: 1.1;
+}
+.ds-chat-variant:hover:not(:disabled) { border-color: rgba(199, 154, 99, 0.7); }
+.ds-chat-variant.is-active {
+  border-color: #101010;
+  background: #101010;
+  color: #f8f4ec;
+}
+.ds-chat-variant:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: line-through; }
+.ds-chat-variant:focus-visible { outline: 2px solid var(--color-gold, #c79a63); outline-offset: 2px; }
+.ds-chat-qty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border: 1px solid var(--color-line, #e4ddd2);
+  border-radius: 999px;
+  padding: 2px;
+  inline-size: fit-content;
+}
+.ds-chat-qty button {
+  inline-size: 26px;
+  block-size: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #17120a;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ds-chat-qty button:hover:not(:disabled) { background: rgba(199, 154, 99, 0.18); }
+.ds-chat-qty button:disabled { opacity: 0.35; cursor: default; }
+.ds-chat-qty b { min-inline-size: 18px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ds-chat-total { font-size: 11.5px; color: var(--color-muted, #6e6a62); }
+.ds-chat-total b { color: #17120a; font-variant-numeric: tabular-nums; }
+.ds-chat-picker-actions { display: flex; gap: 6px; }
+.ds-chat-picker-actions .ds-chat-chip { flex: 0 0 auto; padding: 7px 10px; }
+.ds-chat-confirm { flex: 1; }
+.ds-chat-add-error { font-size: 11px; color: var(--color-danger, #a52a20); }
+
+/* post-add: confirmation + upsell shelf + action chips */
+.ds-chat-postadd { margin-block-start: 6px; }
+.ds-chat-upsell { display: flex; flex-direction: column; gap: 6px; }
+.ds-chat-upsell-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted, #6e6a62);
+  padding-inline-start: 2px;
+}
+[dir="rtl"] .ds-chat-upsell-title { letter-spacing: 0; font-family: var(--font-arabic); }
+.ds-chat-upsell-loading { font-size: 12px; color: var(--color-muted, #6e6a62); padding-inline-start: 2px; }
+.ds-chat-postadd-chips { margin-block-start: 2px; }
+.ds-chat-chip-primary {
+  border-color: #101010;
+  background: #101010;
+  color: #f8f4ec;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.ds-chat-chip-primary:hover { background: #000; }
+
+/* free-delivery progress strip above the composer */
+.ds-chat-ship {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 16px 10px;
+  border-block-start: 1px solid var(--color-line-soft, #efe9df);
+  background: rgba(199, 154, 99, 0.07);
+  font-size: 11.5px;
+  color: #3d3324;
+}
+.ds-chat-ship b { font-variant-numeric: tabular-nums; color: #17120a; }
+.ds-chat-ship-earned { color: var(--color-success, #157347); font-weight: 600; }
+[dir="rtl"] .ds-chat-ship { font-family: var(--font-arabic); }
+.ds-chat-ship-bar {
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: rgba(23, 18, 10, 0.1);
+  overflow: hidden;
+}
+.ds-chat-ship-bar i { display: block; block-size: 100%; background: var(--color-gold, #c79a63); border-radius: 999px; transition: width 0.3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-chat-ship-bar i { transition: none; }
+}

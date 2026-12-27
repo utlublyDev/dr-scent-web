@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { removeLineItem, updateLineItem } from "@/lib/cart"
+import { removeLineItem, submitCoupon, updateLineItem } from "@/lib/cart"
 import { useCartUI } from "./cart-ui"
 
 export type DrawerLine = {
@@ -21,7 +21,7 @@ export type DrawerLine = {
   subscription?: string | null
 }
 
-/** Free-delivery threshold per market (the announcement bar states the AED figure). */
+/** Fallback free-delivery threshold per market; the live value comes from Medusa region metadata. */
 const FREE_OVER: Record<string, number> = {
   aed: 250, sar: 250, qar: 250, kwd: 20, bhd: 25, omr: 25,
 }
@@ -29,10 +29,17 @@ const FREE_OVER: Record<string, number> = {
 export function CartDrawer({
   lines,
   currency,
+  freeOver,
+  promoCode = null,
+  discount = 0,
   copy,
 }: {
   lines: DrawerLine[]
   currency: string
+  /** Region metadata threshold passed by the layout (single source of truth). */
+  freeOver?: number
+  promoCode?: string | null
+  discount?: number
   copy: {
     title: string
     empty: string
@@ -47,6 +54,13 @@ export function CartDrawer({
     close: string
     qty: string
     units: string
+    couponPlaceholder: string
+    couponApply: string
+    couponUpdate: string
+    couponApplied: string
+    couponRemove: string
+    couponDiscount: string
+    couponInvalid: string
   }
 }) {
   const { isOpen, close } = useCartUI()
@@ -54,6 +68,8 @@ export function CartDrawer({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [busyLine, setBusyLine] = useState<string | null>(null)
+  const [couponBusy, setCouponBusy] = useState(false)
+  const [couponError, setCouponError] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -69,9 +85,26 @@ export function CartDrawer({
     }).format(n)
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
-  const threshold = FREE_OVER[currency.toLowerCase()] ?? 250
+  const threshold = freeOver && freeOver > 0 ? freeOver : (FREE_OVER[currency.toLowerCase()] ?? 250)
   const remaining = Math.max(0, threshold - subtotal)
   const pct = Math.min(100, Math.round((subtotal / threshold) * 100))
+
+  const applyCoupon = async (code: string) => {
+    setCouponBusy(true)
+    setCouponError(null)
+    try {
+      const res = await submitCoupon(code)
+      if (!res.ok) {
+        setCouponError(res.error === "invalid" ? copy.couponInvalid : (res.error ?? copy.couponInvalid))
+      } else {
+        router.refresh()
+      }
+    } catch {
+      setCouponError(copy.couponInvalid)
+    } finally {
+      setCouponBusy(false)
+    }
+  }
 
   const qty = (line: DrawerLine, next: number) => {
     setBusyLine(line.id)
@@ -188,10 +221,64 @@ export function CartDrawer({
             </div>
 
             <div className="ds-drawer-foot">
+              {/* Phase 15: the discount code lives in the drawer too, validated by Medusa promotions. */}
+              <form
+                className="ds-coupon ds-drawer-coupon"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const fd = new FormData(event.currentTarget)
+                  void applyCoupon(String(fd.get("code") ?? ""))
+                }}
+              >
+                <input
+                  className="ds-input"
+                  name="code"
+                  // keyed on the applied code so Remove clears the box (same trick as the cart page)
+                  key={promoCode ?? "empty"}
+                  defaultValue={promoCode ?? ""}
+                  placeholder={copy.couponPlaceholder}
+                  aria-label={copy.couponPlaceholder}
+                  autoComplete="off"
+                />
+                <button className="ds-coupon-btn" type="submit" disabled={couponBusy}>
+                  {promoCode ? copy.couponUpdate : copy.couponApply}
+                </button>
+              </form>
+              {couponError && (
+                <p className="ds-coupon-error" role="alert">
+                  {couponError}
+                </p>
+              )}
+              {promoCode && (
+                <div className="ds-coupon-state">
+                  <span className="ds-save">
+                    ✓ {copy.couponApplied}: {promoCode}
+                  </span>
+                  <button
+                    className="ds-link-btn"
+                    type="button"
+                    onClick={() => {
+                      setCouponBusy(true)
+                      void submitCoupon("").then(() => {
+                        setCouponBusy(false)
+                        router.refresh()
+                      })
+                    }}
+                  >
+                    {copy.couponRemove}
+                  </button>
+                </div>
+              )}
               <div className="ds-summary-row">
                 <span>{copy.subtotal}</span>
                 <b>{money(subtotal)}</b>
               </div>
+              {discount > 0 && (
+                <div className="ds-summary-row">
+                  <span>{copy.couponDiscount}</span>
+                  <b className="ds-save">−{money(discount)}</b>
+                </div>
+              )}
               <Link className="ds-btn ds-btn-gold ds-btn-block" href="/cart" onClick={close}>
                 {copy.checkout}
               </Link>

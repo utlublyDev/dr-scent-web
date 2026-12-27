@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
+import Link from "next/link"
 import "./chat-widget.css"
 import { CHAT_COPY, type ChatLocale } from "./copy"
-import { useChat } from "./useChat"
+import { useChat, type ChatCard, type ChatVariant } from "./useChat"
 import { MessageBubble } from "./MessageBubble"
 import { IdentityPanel, type IdentityMode } from "./IdentityPanel"
+import { ChatProductCard } from "./ChatProductCard"
+import { upsellCards } from "@/lib/chat-actions"
+import { useCartUI } from "@/components/cart-ui"
 
 const MAX_INPUT = 2000
 const PILL_DELAY_MS = 4_000
@@ -27,13 +31,24 @@ export function ChatWidget({
   market,
   currency,
   cartId,
+  cartUnits = 0,
+  cartSubtotal = 0,
+  freeOver = 0,
+  checkoutHref = null,
 }: {
   locale: ChatLocale
   market?: string | null
   currency?: string | null
   cartId?: string | null
+  /** Phase 15: cart state from the layout (server) - drives the in-chat free-delivery bar. */
+  cartUnits?: number
+  cartSubtotal?: number
+  freeOver?: number
+  /** Phase 15: the Checkout chip is only rendered once the /checkout route exists. */
+  checkoutHref?: string | null
 }) {
   const copy = CHAT_COPY[locale]
+  const cartUI = useCartUI()
   const pathname = usePathname() || "/"
   const productHandle = useMemo(() => {
     const match = /^\/product\/([^/?#]+)/.exec(pathname)
@@ -48,6 +63,14 @@ export function ChatWidget({
   const [unread, setUnread] = useState(0)
   const [pillReady, setPillReady] = useState(false)
   const [pillDismissed, setPillDismissed] = useState(true)
+  /** Post-add state: confirmation text + "Customers also love" row + Checkout/Continue/View cart chips. */
+  const [upsell, setUpsell] = useState<{
+    handle: string
+    title: string
+    qty: number
+    cards: ChatCard[]
+    loading: boolean
+  } | null>(null)
 
   const panelRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<HTMLTextAreaElement>(null)
@@ -205,6 +228,43 @@ export function ChatWidget({
     },
     [chat],
   )
+
+  /**
+   * The card just wrote a real line (server action). Nothing pops open: the bubble confirms,
+   * the upsell row fills from the same category, and the chips offer Checkout / Continue / cart.
+   */
+  const onAdded = useCallback(
+    (card: ChatCard, variant: ChatVariant, qty: number) => {
+      setUpsell({ handle: card.handle, title: card.title, qty, cards: [], loading: true })
+      cartUI.pulse()
+      void upsellCards(card.handle)
+        .then((cards) => {
+          setUpsell((u) => (u && u.handle === card.handle ? { ...u, cards, loading: false } : u))
+        })
+        .catch(() => {
+          setUpsell((u) => (u && u.handle === card.handle ? { ...u, loading: false } : u))
+        })
+      void variant
+    },
+    [cartUI],
+  )
+
+  const money = useCallback(
+    (n: number) => {
+      const cur = (currency ?? "aed").toUpperCase()
+      const zero = cur === "KWD" || cur === "BHD" || cur === "OMR"
+      return new Intl.NumberFormat("en-AE", {
+        style: "currency",
+        currency: cur,
+        maximumFractionDigits: 2,
+        minimumFractionDigits: n % 1 === 0 && !zero ? 0 : 2,
+      }).format(n)
+    },
+    [currency],
+  )
+  const freeRemaining = freeOver > 0 ? Math.max(0, freeOver - cartSubtotal) : 0
+  const freePct = freeOver > 0 ? Math.min(100, Math.round((cartSubtotal / freeOver) * 100)) : 0
+  const showShipBar = cartUnits > 0 && freeOver > 0
 
   const lastId = chat.messages.length ? chat.messages[chat.messages.length - 1].id : null
   // Starter chips are shopping-led and belong to the UI: the API's service chips still arrive on
@@ -370,8 +430,52 @@ export function ChatWidget({
               copy={copy}
               showChips={message.id === lastId && !chat.sending && Boolean(message.chips?.length)}
               onChip={onChip}
+              onAdded={onAdded}
             />
           ))}
+          {/* Phase 15: after an in-chat add - confirmation, cross-sell shelf, action chips. */}
+          {upsell && (
+            <div className="ds-chat-row ds-chat-postadd">
+              <div className="ds-chat-bubble">
+                <span className="ds-chat-who">{copy.titleAi}</span>
+                <p className="ds-chat-text">
+                  <span aria-hidden="true">✓</span> {copy.addedBubble}: {upsell.title}
+                  {upsell.qty > 1 ? ` × ${upsell.qty}` : ""}
+                </p>
+              </div>
+              {(upsell.loading || upsell.cards.length > 0) && (
+                <div className="ds-chat-upsell">
+                  <span className="ds-chat-upsell-title">{copy.upsellTitle}</span>
+                  {upsell.cards.length > 0 ? (
+                    <ul className="ds-chat-cards ds-chat-cards-scroll">
+                      {upsell.cards.map((card) => (
+                        <li key={`up-${card.handle}`} className="ds-chat-card">
+                          <ChatProductCard card={card} copy={copy} onAdded={onAdded} compact />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="ds-chat-upsell-loading" aria-hidden="true">
+                      …
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="ds-chat-chips ds-chat-postadd-chips" role="group" aria-label={copy.quickActions}>
+                {checkoutHref && (
+                  <Link className="ds-chat-chip ds-chat-chip-primary" href={checkoutHref} onClick={() => setOpen(false)}>
+                    {copy.chipCheckout}
+                  </Link>
+                )}
+                <button type="button" className="ds-chat-chip" onClick={() => setUpsell(null)}>
+                  {copy.chipContinue}
+                </button>
+                <button type="button" className="ds-chat-chip" onClick={() => cartUI.open()}>
+                  {copy.chipViewCart}
+                </button>
+              </div>
+            </div>
+          )}
           {showStarterChips && !chat.typing && (
             <div className="ds-chat-chips ds-chat-chips-starter" role="group" aria-label={copy.quickActions}>
               {copy.starterChips.map((chip) => (
@@ -397,6 +501,26 @@ export function ChatWidget({
             <button type="button" className="ds-chat-link" onClick={chat.retry}>
               {copy.retry}
             </button>
+          </div>
+        )}
+
+        {/* Phase 15: free-delivery progress from the real Medusa threshold (region metadata). */}
+        {showShipBar && (
+          <div className="ds-chat-ship" role="status">
+            <span className="ds-chat-ship-copy">
+              {freeRemaining > 0 ? (
+                <>
+                  <b>{money(freeRemaining)}</b> {copy.addMoreForFree}
+                </>
+              ) : (
+                <span className="ds-chat-ship-earned">
+                  <span aria-hidden="true">✓</span> {copy.freeDeliveryUnlocked}
+                </span>
+              )}
+            </span>
+            <span className="ds-chat-ship-bar" aria-hidden="true">
+              <i style={{ width: `${freePct}%` }} />
+            </span>
           </div>
         )}
 

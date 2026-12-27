@@ -10,6 +10,7 @@ import { getActiveRegion, getRegions } from "@/lib/region"
 import { getWishlist } from "@/lib/wishlist"
 import { getCustomer } from "@/lib/auth"
 import { dirOf, getLocale, translator } from "@/lib/i18n"
+import { getDeliveryPolicy } from "@/lib/policy"
 import { LocaleSwitch } from "@/components/LocaleSwitch"
 import { RegionSelect } from "@/components/RegionSelect"
 import { HeaderNav } from "@/components/HeaderNav"
@@ -92,6 +93,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const count = cart?.items?.length ?? 0
   const units = (cart?.items ?? []).reduce((s, i) => s + (i.quantity ?? 0), 0)
   const currency = cart?.currency_code ?? active.currency_code ?? "aed"
+  // Free-delivery threshold from Medusa region metadata (Phase 15) - the same field the
+  // agent quotes; FREE_OVER is only the fallback for an unseeded region.
+  const policy = await getDeliveryPolicy(active, locale)
 
   // a line item keeps the title snapshot from the language it was added in — in Arabic, show the
   // catalogue's current-language title instead
@@ -114,6 +118,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       subscription: (item as { metadata?: { subscription?: string } }).metadata?.subscription ?? null,
     }
   })
+  /** goods value (VAT included) of what is in the basket right now */
+  const cartSubtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
 
   const countryLabels = locale === "ar" ? COUNTRY_LABEL_AR : COUNTRY_LABEL
   const options = regions.map((r: { id: string; name: string; currency_code?: string }) => ({
@@ -330,11 +336,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             market={active.currency_code}
             currency={currency}
             cartId={cart?.id ?? null}
+            cartUnits={units}
+            cartSubtotal={cartSubtotal}
+            freeOver={policy.freeOver}
           />
 
           <CartDrawer
             lines={lines}
             currency={currency}
+            freeOver={policy.freeOver}
+            promoCode={(cart?.promotions ?? [])[0]?.code ?? null}
+            discount={cart?.discount_total ?? 0}
             copy={{
               title: t("drawer.title"),
               empty: t("drawer.empty"),
@@ -349,6 +361,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               close: t("drawer.close"),
               qty: t("qty.label"),
               units: t("cart.units"),
+              couponPlaceholder: t("coupon.placeholder"),
+              couponApply: t("coupon.apply"),
+              couponUpdate: t("coupon.update"),
+              couponApplied: t("coupon.applied"),
+              couponRemove: t("coupon.remove"),
+              couponDiscount: t("coupon.discount"),
+              couponInvalid: t("coupon.invalid"),
             }}
           />
         </CartProvider>

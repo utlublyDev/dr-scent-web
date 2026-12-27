@@ -69,6 +69,22 @@ export type ChatCopy = {
   menu: string;
   talkToHuman: string;
   bestSellersPrompt: string;
+  /* ---- Phase 15: in-chat add-to-cart completion ---- */
+  inCart: string;
+  chooseOption: string;
+  confirmAdd: string;
+  total: string;
+  qtyMinus: string;
+  qtyPlus: string;
+  addFailed: string;
+  addedBubble: string;
+  upsellTitle: string;
+  chipCheckout: string;
+  chipContinue: string;
+  chipViewCart: string;
+  addMoreForFree: string;
+  freeDeliveryUnlocked: string;
+  freeDelivery: string;
   /**
    * Quick replies are label + prompt on purpose: the label is the shopper's intent, the prompt is
    * a sentence the frozen catalogue API can actually answer (its search is keyword based, so
@@ -141,6 +157,21 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     // Phase 14 (Fix A): the store answers best sellers and offers for real now, so the pill
     // and the chips send what they say.
     bestSellersPrompt: "show me your best sellers",
+    inCart: "In your cart",
+    chooseOption: "Choose an option",
+    confirmAdd: "Confirm",
+    total: "Total",
+    qtyMinus: "Decrease quantity",
+    qtyPlus: "Increase quantity",
+    addFailed: "Could not add to cart. Please try again.",
+    addedBubble: "Added to your cart",
+    upsellTitle: "Customers also love",
+    chipCheckout: "Checkout",
+    chipContinue: "Continue shopping",
+    chipViewCart: "View cart",
+    addMoreForFree: "more for free delivery",
+    freeDeliveryUnlocked: "Free delivery unlocked",
+    freeDelivery: "Free delivery",
     starterChips: [
       { label: "Best sellers", prompt: "show me your best sellers" },
       { label: "Today's offers", prompt: "what are today's offers?" },
@@ -209,6 +240,21 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     menu: "خيارات",
     talkToHuman: "التحدث مع موظف",
     bestSellersPrompt: "أرني الأكثر مبيعاً",
+    inCart: "في سلتك",
+    chooseOption: "اختر الخيار",
+    confirmAdd: "تأكيد",
+    total: "الإجمالي",
+    qtyMinus: "تقليل الكمية",
+    qtyPlus: "زيادة الكمية",
+    addFailed: "تعذّرت الإضافة للسلة. حاول مرة أخرى.",
+    addedBubble: "أُضيف إلى سلتك",
+    upsellTitle: "عملاء اشتروا أيضاً",
+    chipCheckout: "إتمام الطلب",
+    chipContinue: "متابعة التسوق",
+    chipViewCart: "عرض السلة",
+    addMoreForFree: "أخرى للتوصيل المجاني",
+    freeDeliveryUnlocked: "التوصيل المجاني مفعّل",
+    freeDelivery: "توصيل مجاني",
     starterChips: [
       { label: "الأكثر مبيعاً", prompt: "أرني الأكثر مبيعاً" },
       { label: "عروض اليوم", prompt: "عندكم عروض اليوم؟" },
