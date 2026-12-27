@@ -61,6 +61,20 @@ export type ChatCopy = {
   humanNotice: string;
   waitingNotice: string;
   charsLeft: string;
+  /** Shopping-first entry: the pill sells the catalogue, not customer service. */
+  pillShop: string;
+  pillDismiss: string;
+  titleAi: string;
+  subtitleAssistant: string;
+  menu: string;
+  talkToHuman: string;
+  bestSellersPrompt: string;
+  /**
+   * Quick replies are label + prompt on purpose: the label is the shopper's intent, the prompt is
+   * a sentence the frozen catalogue API can actually answer (its search is keyword based, so
+   * "Best sellers" alone matches nothing). Proven against the live store, both languages.
+   */
+  starterChips: { label: string; prompt: string }[];
 };
 
 export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
@@ -118,6 +132,19 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     humanNotice: "A colleague from Dr. Scent has this chat.",
     waitingNotice: "A colleague will reply here shortly.",
     charsLeft: "characters left",
+    pillShop: "Shop Best Sellers",
+    pillDismiss: "Dismiss",
+    titleAi: "Dr. Scent AI",
+    subtitleAssistant: "Shopping assistant",
+    menu: "More options",
+    talkToHuman: "Talk to a human",
+    bestSellersPrompt: "what are your best selling fabric sprays?",
+    starterChips: [
+      { label: "Best sellers", prompt: "what are your best selling fabric sprays?" },
+      { label: "Diffusers", prompt: "what are your best selling diffuser?" },
+      { label: "Aroma oils", prompt: "what are your best selling aroma oils?" },
+      { label: "Gift sets", prompt: "what are your best selling gift sets?" },
+    ],
   },
   ar: {
     pill: "تحدث مع دكتور سينت",
@@ -173,5 +200,18 @@ export const CHAT_COPY: Record<ChatLocale, ChatCopy> = {
     humanNotice: "أحد زملاء دكتور سينت يتابع هذه المحادثة.",
     waitingNotice: "سيرد عليك أحد الزملاء هنا بعد قليل.",
     charsLeft: "حرفاً متبقياً",
+    pillShop: "تسوّق الأكثر مبيعاً",
+    pillDismiss: "إخفاء",
+    titleAi: "دكتور سينت AI",
+    subtitleAssistant: "مساعد التسوق",
+    menu: "خيارات",
+    talkToHuman: "التحدث مع موظف",
+    bestSellersPrompt: "ما أكثر معطرات الأقمشة مبيعاً؟",
+    starterChips: [
+      { label: "الأكثر مبيعاً", prompt: "ما أكثر معطرات الأقمشة مبيعاً؟" },
+      { label: "أجهزة التعطير", prompt: "ما أكثر أجهزة تعطير مبيعاً؟" },
+      { label: "الزيوت العطرية", prompt: "ما أكثر الزيوت العطرية مبيعاً؟" },
+      { label: "أطقم الهدايا", prompt: "ما أكثر أطقم الهدايا مبيعاً؟" },
+    ],
   },
 };

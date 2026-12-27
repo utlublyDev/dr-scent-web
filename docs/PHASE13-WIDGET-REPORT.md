@@ -101,3 +101,65 @@ src/app/layout.tsx    mounts <ChatWidget> inside <CartProvider>
 
 There is no git repository in either project, so a `git diff --stat` is not available; this list is
 the change set. Everything else in this phase is confined to `~/dr-scent-web`.
+
+
+---
+
+# Revision — Golden Collections interaction pattern
+
+The first build read as a support widget (corner pill, greeting + service chips). This revision
+makes it a **shopping assistant**, matching the reference's interaction pattern in Dr. Scent
+branding (no reference copy, assets or code used).
+
+## What changed
+
+| Before | Now |
+|---|---|
+| Corner pill "Chat with Dr. Scent" | **Delayed bottom-centre pill** with a sparkle, "Shop Best Sellers" / "تسوّق الأكثر مبيعاً", appears after 4 s, dismissible (session-scoped), hidden on `/cart` so it never covers checkout |
+| Panel opened empty with a greeting | Opening the panel **auto-sends the best-sellers question**, shown as the visitor's own first message, so the first thing on screen is products |
+| Track order / Link WhatsApp as header toggles | Moved into a **kebab menu** (Track order · Link WhatsApp · Talk to a human); the main surface is shopping only |
+| Vertical list of small cards | **Horizontal snap-scrolling row** of tall cards (image, title, price, Add to cart), out-of-stock badge, monogram fallback |
+| Service-led starter chips from the API | **Shopping-led starter chips** (UI copy), each mapping a short label to a sentence the catalogue can answer |
+| Typing only when the API said so | **Typing immediately on send** plus the optimistic bubble; the indicator clears when the reply lands |
+
+## The one real gap, and how the UI stays honest about it
+
+The frozen API has **no "best sellers" concept**: product lookup is a keyword `q` over the Medusa
+catalogue, so the literal prompt "Shop best sellers" matches nothing and escalates. Proven
+against the live store (cards returned per phrase):
+
+| Phrase | Cards |
+|---|---|
+| `what are your best selling fabric sprays?` (EN) · `ما أكثر معطرات الأقمشة مبيعاً؟` (AR) | 5 · 5 |
+| `what are your best selling diffuser?` · `ما أكثر أجهزة تعطير مبيعاً؟` | 5 · 5 |
+| `what are your best selling aroma oils?` · `ما أكثر الزيوت العطرية مبيعاً؟` | 5 · 1 |
+| `what are your best selling gift sets?` · `ما أكثر أطقم الهدايا مبيعاً؟` | 2 · 2 |
+| `show me your best sellers` · `popular diffuser` · `what are today's offers?` | 0 · 0 · 0 |
+
+So the pill and the chips keep the shopping **labels** while sending a phrase the catalogue
+answers — `copy.ts` stores `{ label, prompt }` for exactly this reason. "Today's offers" was
+dropped from the chip set because no offer concept exists to answer it. A curated best-seller or
+offers endpoint is the missing backend piece; the widget does not fake it.
+
+## Proven in the browser (localhost:3100, live API)
+
+- Pill absent at 2 s, present bottom-centre at ~6 s ("Shop Best Sellers", sparkle, dismiss ×).
+- Click → panel opens, the best-sellers question is auto-sent as the visitor's bubble, the agent
+  answers and **5 cards render in a horizontal row** (`Address / Amber / Beauty / Black Orchid /
+  Brown Sugar – Mini Fabric Spray 100 ml`, `AED 19.95`).
+- **Add to cart** from a card → the real drawer opens with `Address – Mini Fabric Spray 100 ml`,
+  qty 2, `AED 39.90`.
+- **Chip tap** ("Is it in stock?") → sent, answered, and the reply carries its own card row.
+- **Arabic first run**: pill "تسوّق الأكثر مبيعاً", auto-sent `ما أكثر معطرات الأقمشة مبيعاً؟`,
+  Arabic answer, 5 cards with Arabic buttons ("أضف للسلة"), Arabic chips, panel pinned left (RTL).
+- **Menu**: `تتبع طلبي · ربط واتساب · التحدث مع موظف` — Track order opens the email-OTP panel in AR.
+- **/cart** shows no pill; **/shop** shows it again. Composer, typing and cards survive navigation.
+
+## Still open
+
+1. Card **titles** come from the admin catalogue and stay English inside an Arabic UI (the PDP
+  localises them through Medusa translations; the chat cards use the admin product title). A
+  backend/translation change, not a UI one.
+2. The email-OTP **confirm** leg is still proven at the API level only (real Gmail inbox).
+3. The Phase 12 classifier defect remains inherited: an order question from a verified visitor can
+  still escalate (see `~/DrScent_AI/docs/PHASE12-REPORT.md`).

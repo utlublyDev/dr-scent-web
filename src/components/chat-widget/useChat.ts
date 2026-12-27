@@ -118,6 +118,7 @@ export function useChat(context: ChatContext) {
   }, [])
 
   const mergeMessage = useCallback((incoming: ChatMessage) => {
+    if (incoming.senderType !== "CUSTOMER") setTyping(false)
     setMessages((prev) => {
       const byId = prev.findIndex((m) => m.id === incoming.id)
       if (byId >= 0) {
@@ -310,6 +311,9 @@ export function useChat(context: ChatContext) {
       setMessages((prev) => [...prev, optimistic].slice(-MAX_MESSAGES))
       setSending(true)
       setError(null)
+      // Immediate feedback: the bubble is optimistic and the consultant is "typing" before any
+      // network round-trip, which is what makes the panel feel instant.
+      setTyping(true)
       try {
         const res = await fetch(`${API_BASE}/api/v1/webchat/messages`, {
           method: "POST",
@@ -330,6 +334,7 @@ export function useChat(context: ChatContext) {
         setMessages((prev) =>
           prev.map((m) => (m.clientMessageId === clientMessageId ? { ...m, pending: false, failed: true } : m)),
         )
+        setTyping(false)
         setError("send")
       } finally {
         setSending(false)

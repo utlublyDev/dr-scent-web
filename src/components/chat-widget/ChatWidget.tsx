@@ -9,13 +9,18 @@ import { MessageBubble } from "./MessageBubble"
 import { IdentityPanel, type IdentityMode } from "./IdentityPanel"
 
 const MAX_INPUT = 2000
+const PILL_DELAY_MS = 4_000
+const PILL_DISMISSED_KEY = "drscent_chat_pill_dismissed"
 
 /**
- * The floating consultant.
+ * The shopping assistant.
  *
- * A pill that opens a panel; nothing is sent on open, and the session is only created when the
- * visitor actually opens it. Every message, card and status comes from the Phase 12 webchat API —
- * this component never invents a price, an order or a colleague's reply.
+ * Golden Collections pattern, Dr. Scent branding: a delayed bottom-centre pill that sells the
+ * catalogue ("Shop Best Sellers"), a panel that opens *with a question already asked*, and
+ * product cards as the hero - not a support widget with a chat box.
+ *
+ * Everything factual (prices, stock, order status, staff replies) comes from the Phase 12
+ * webchat API. This component only chooses the words it sends and how the answer is drawn.
  */
 export function ChatWidget({
   locale,
@@ -38,13 +43,34 @@ export function ChatWidget({
   const chat = useChat({ locale, market, currency, cartId, path: pathname, productHandle })
   const [open, setOpen] = useState(false)
   const [identityMode, setIdentityMode] = useState<IdentityMode | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [draft, setDraft] = useState("")
   const [unread, setUnread] = useState(0)
+  const [pillReady, setPillReady] = useState(false)
+  const [pillDismissed, setPillDismissed] = useState(true)
 
   const panelRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const autoSent = useRef(false)
+
+  // The pill waits a few seconds: landing on the page should show the shop, not a popup.
+  // Both states are set inside the timer callback (never synchronously in the effect) so the
+  // server-rendered markup and the first client render stay identical.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPillDismissed(window.sessionStorage.getItem(PILL_DISMISSED_KEY) === "1")
+      setPillReady(true)
+    }, PILL_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const dismissPill = useCallback(() => {
+    setPillDismissed(true)
+    window.sessionStorage.setItem(PILL_DISMISSED_KEY, "1")
+  }, [])
 
   const statusKey =
     chat.status === "HUMAN_ACTIVE"
@@ -62,7 +88,7 @@ export function ChatWidget({
         ? copy.subtitleWaiting
         : statusKey === "offline"
           ? copy.subtitleOffline
-          : copy.subtitleAi
+          : copy.subtitleAssistant
 
   const openPanel = useCallback(() => {
     setOpen(true)
@@ -73,16 +99,32 @@ export function ChatWidget({
   const closePanel = useCallback(() => {
     setOpen(false)
     setIdentityMode(null)
+    setMenuOpen(false)
     pillRef.current?.focus()
   }, [])
 
-  // Esc closes; Tab is trapped inside the dialog while it is open.
+  /**
+   * The reference behaviour: opening the panel asks the question for the visitor, so the first
+   * thing on screen is a row of products. Sent once, and never over an existing history.
+   */
+  useEffect(() => {
+    if (!open || !chat.started || autoSent.current) return
+    if (chat.messages.some((m) => m.senderType === "CUSTOMER")) {
+      autoSent.current = true
+      return
+    }
+    autoSent.current = true
+    void chat.send(copy.bestSellersPrompt)
+  }, [open, chat, copy.bestSellersPrompt])
+
+  // Esc closes the menu, then the panel; Tab is trapped inside the dialog while it is open.
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation()
-        closePanel()
+        if (menuOpen) setMenuOpen(false)
+        else closePanel()
         return
       }
       if (event.key !== "Tab" || !panelRef.current) return
@@ -101,13 +143,22 @@ export function ChatWidget({
       }
     }
     window.addEventListener("keydown", onKey)
-    // Focus the composer so a keyboard visitor can type immediately.
-    const timer = setTimeout(() => composerRef.current?.focus(), 60)
+    const timer = setTimeout(() => composerRef.current?.focus(), 80)
     return () => {
       window.removeEventListener("keydown", onKey)
       clearTimeout(timer)
     }
-  }, [open, closePanel])
+  }, [open, closePanel, menuOpen])
+
+  // Clicking anywhere outside the menu closes it.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener("mousedown", onDown)
+    return () => document.removeEventListener("mousedown", onDown)
+  }, [menuOpen])
 
   // Body scroll lock on the mobile sheet only; the desktop panel must not freeze the page.
   useEffect(() => {
@@ -124,7 +175,7 @@ export function ChatWidget({
     }
   }, [open])
 
-  // Unread count for messages that arrive while the panel is closed.
+  // Unread count for replies that arrive while the panel is closed.
   const seen = useRef(0)
   useEffect(() => {
     const incoming = chat.messages.filter((m) => m.senderType !== "CUSTOMER").length
@@ -134,7 +185,7 @@ export function ChatWidget({
     }
   }, [chat.messages, open])
 
-  // Keep the newest turn in view.
+  // Keep the newest turn in view without a jump: the list is scrolled after paint.
   useEffect(() => {
     if (!open) return
     const list = listRef.current
@@ -156,43 +207,58 @@ export function ChatWidget({
   )
 
   const lastId = chat.messages.length ? chat.messages[chat.messages.length - 1].id : null
+  // Starter chips are shopping-led and belong to the UI: the API's service chips still arrive on
+  // each reply, and those win wherever they exist.
+  const lastMessage = chat.messages.length ? chat.messages[chat.messages.length - 1] : null
+  const showStarterChips = Boolean(lastMessage && lastMessage.senderType !== "CUSTOMER" && !lastMessage.chips?.length)
+
+  const onHuman = useCallback(() => {
+    setMenuOpen(false)
+    void chat.send(copy.talkToHuman)
+  }, [chat, copy.talkToHuman])
+
+  const hidePillForCart = pathname.startsWith("/cart")
+  const showPill = pillReady && !pillDismissed && !open && !hidePillForCart
 
   return (
     <>
-      <button
-        ref={pillRef}
-        type="button"
-        className={`ds-chat-pill ${open ? "ds-chat-pill-hidden" : ""}`}
-        onClick={openPanel}
-        aria-expanded={open}
-        aria-controls="ds-chat-panel"
-        aria-label={copy.pill}
-      >
-        <span className="ds-chat-pill-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M4.5 5.9A2.4 2.4 0 0 1 6.9 3.5h10.2a2.4 2.4 0 0 1 2.4 2.4v7.3a2.4 2.4 0 0 1-2.4 2.4H10l-4.2 3.3a.6.6 0 0 1-1-.5v-2.8h-.3v-.1a2.4 2.4 0 0 1-2-2.3V5.9Z"
-              fill="currentColor"
-              opacity="0.14"
-            />
-            <path
-              d="M4.5 5.9A2.4 2.4 0 0 1 6.9 3.5h10.2a2.4 2.4 0 0 1 2.4 2.4v7.3a2.4 2.4 0 0 1-2.4 2.4H10l-4.2 3.3a.6.6 0 0 1-1-.5v-2.8"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <circle cx="9" cy="9.5" r="0.9" fill="currentColor" />
-            <circle cx="12.5" cy="9.5" r="0.9" fill="currentColor" />
-            <circle cx="16" cy="9.5" r="0.9" fill="currentColor" />
-          </svg>
-        </span>
-        <span className="ds-chat-pill-label">{copy.pill}</span>
-        {unread > 0 && (
-          <span className="ds-chat-pill-badge" aria-label={`${unread}`}>
-            {unread}
-          </span>
-        )}
-      </button>
+      {showPill && (
+        <div className="ds-chat-pill-wrap">
+          <button
+            ref={pillRef}
+            type="button"
+            className="ds-chat-pill"
+            onClick={openPanel}
+            aria-expanded={open}
+            aria-controls="ds-chat-panel"
+            aria-label={copy.pillShop}
+          >
+            <span className="ds-chat-sparkle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" fill="currentColor" />
+                <path d="M18.5 15.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" fill="currentColor" opacity="0.75" />
+              </svg>
+            </span>
+            <span className="ds-chat-pill-label">{copy.pillShop}</span>
+            {unread > 0 && (
+              <span className="ds-chat-pill-badge" aria-label={`${unread}`}>
+                {unread}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="ds-chat-pill-close"
+            onClick={dismissPill}
+            aria-label={copy.pillDismiss}
+            title={copy.pillDismiss}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       <div
         id="ds-chat-panel"
@@ -200,7 +266,7 @@ export function ChatWidget({
         className={`ds-chat-panel ${open ? "ds-chat-open" : ""}`}
         role="dialog"
         aria-modal="false"
-        aria-label={copy.title}
+        aria-label={copy.titleAi}
         aria-hidden={!open}
         inert={!open}
       >
@@ -209,37 +275,65 @@ export function ChatWidget({
             <span>د.س</span>
           </span>
           <div className="ds-chat-head-text">
-            <strong>{copy.title}</strong>
+            <strong>{copy.titleAi}</strong>
             <span className={`ds-chat-sub ds-chat-sub-${statusKey}`}>
               <i aria-hidden="true" />
               {subtitle}
             </span>
           </div>
+
+          <div className="ds-chat-menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className="ds-chat-iconbtn"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={copy.menu}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="5.5" r="1.5" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                <circle cx="12" cy="18.5" r="1.5" fill="currentColor" />
+              </svg>
+            </button>
+            {menuOpen && (
+              <div className="ds-chat-menu" role="menu" aria-label={copy.menu}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="ds-chat-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setIdentityMode(identityMode === "email" ? null : "email")
+                  }}
+                >
+                  {chat.identity.emailVerified ? `✓ ${copy.identityEmailVerified}` : copy.trackOrder}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="ds-chat-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setIdentityMode(identityMode === "phone" ? null : "phone")
+                  }}
+                >
+                  {chat.identity.linked ? `✓ ${copy.identityVerified}` : copy.linkWhatsApp}
+                </button>
+                <button type="button" role="menuitem" className="ds-chat-menu-item" onClick={onHuman}>
+                  {copy.talkToHuman}
+                </button>
+              </div>
+            )}
+          </div>
+
           <button type="button" className="ds-chat-iconbtn" onClick={closePanel} aria-label={copy.close}>
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
           </button>
         </header>
-
-        <div className="ds-chat-quick">
-          <button
-            type="button"
-            className="ds-chat-quickbtn"
-            onClick={() => setIdentityMode(identityMode === "email" ? null : "email")}
-            aria-pressed={identityMode === "email"}
-          >
-            {chat.identity.emailVerified ? `✓ ${copy.identityEmailVerified}` : copy.trackOrder}
-          </button>
-          <button
-            type="button"
-            className="ds-chat-quickbtn"
-            onClick={() => setIdentityMode(identityMode === "phone" ? null : "phone")}
-            aria-pressed={identityMode === "phone"}
-          >
-            {chat.identity.linked ? `✓ ${copy.identityVerified}` : copy.linkWhatsApp}
-          </button>
-        </div>
 
         {identityMode && (
           <IdentityPanel
@@ -268,32 +362,25 @@ export function ChatWidget({
         )}
 
         <div className="ds-chat-list" ref={listRef} aria-live="polite" aria-relevant="additions text">
-          {chat.messages.length === 0 && (
-            <div className="ds-chat-row">
-              <div className="ds-chat-bubble">
-                <span className="ds-chat-who">{copy.title}</span>
-                <p className="ds-chat-text">{chat.greeting ?? copy.greetingFallback}</p>
-              </div>
-              {chat.chips.length > 0 && (
-                <div className="ds-chat-chips" role="group" aria-label={copy.quickActions}>
-                  {chat.chips.map((chip) => (
-                    <button key={chip} type="button" className="ds-chat-chip" onClick={() => onChip(chip)}>
-                      {chip}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {chat.messages.length === 0 && !chat.typing && <p className="ds-chat-empty">{copy.empty}</p>}
           {chat.messages.map((message) => (
             <MessageBubble
               key={message.id}
               message={message}
               copy={copy}
-              showChips={message.id === lastId && !chat.sending}
+              showChips={message.id === lastId && !chat.sending && Boolean(message.chips?.length)}
               onChip={onChip}
             />
           ))}
+          {showStarterChips && !chat.typing && (
+            <div className="ds-chat-chips ds-chat-chips-starter" role="group" aria-label={copy.quickActions}>
+              {copy.starterChips.map((chip) => (
+                <button key={chip.label} type="button" className="ds-chat-chip" onClick={() => onChip(chip.prompt)}>
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
           {chat.typing && (
             <div className="ds-chat-typing" role="status" aria-label={copy.typing}>
               <span aria-hidden="true" />
@@ -346,7 +433,7 @@ export function ChatWidget({
           </button>
         </form>
         <p className="ds-chat-fineprint">
-          <span dir="ltr">Dr. Scent AI</span> · {copy.subtitleAi}
+          <span dir="ltr">Dr. Scent AI</span> · {copy.subtitleAssistant}
         </p>
       </div>
     </>
