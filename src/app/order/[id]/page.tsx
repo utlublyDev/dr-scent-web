@@ -6,8 +6,9 @@ import { getLocale, translator } from "@/lib/i18n"
 import { titlesForHandles } from "@/lib/catalog"
 import { artFor } from "@/components/ProductStage"
 import { deliveryBadge, deliveryKey, deliveryLabel, deliveryTimeline } from "@/lib/order-state"
+import { etaLabel, getDeliveryPolicy } from "@/lib/policy"
 import { ReviewOrderButton } from "@/components/ReviewOrderButton"
-import { invoiceNumber, paymentState, providerLabel } from "@/lib/invoice"
+import { invoiceNumber, paymentState } from "@/lib/invoice"
 
 // live commerce data — never prerender (Next 16 cacheComponents)
 export const instant = false
@@ -31,6 +32,7 @@ type Order = {
   status?: string | null
   email?: string | null
   created_at?: string | null
+  updated_at?: string | null
   items?: OrderItem[]
   shipping_address?: {
     first_name?: string | null
@@ -56,8 +58,15 @@ type Order = {
   total?: number | null
 }
 
-export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ placed?: string }>
+}) {
+  const [{ id }, { placed: placedFlag }] = await Promise.all([params, searchParams])
+  const fresh = placedFlag === "1"
   const locale = await getLocale()
   const t = translator(locale)
 
@@ -122,9 +131,138 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         })
       : null
 
+  /* ------------------------------------------------------------- status panel
+     The shopper's question on this page is "where is my order?" — the old layout only drew a
+     timeline once something had shipped, so a pending order showed nothing but a tiny badge.
+     Now every order gets a status panel: headline + hint, a 4-step tracker (Ordered → Packed →
+     Shipped → Delivered, each with its timestamp or its current/later state), payment (COD
+     pay-on-delivery amount, paid, authorized, void), delivery method + ETA from region policy,
+     and when it was placed / last updated. */
+  const ar = locale === "ar"
+  const policy = await getDeliveryPolicy({ currency_code: currency }, locale)
+  const eta = etaLabel(policy, locale)
+  const STEPS = [
+    { key: "ordered", en: "Ordered", ar: "تم الطلب", at: order.created_at ?? null, done: true },
+    {
+      key: "packed",
+      en: "Packed",
+      ar: "تم التجهيز",
+      at: timeline.packed,
+      done: Boolean(timeline.packed) || ["packed", "shipped", "partialShipped", "delivered", "partialDelivered"].includes(state),
+    },
+    {
+      key: "shipped",
+      en: "Shipped",
+      ar: "تم الشحن",
+      at: timeline.shipped,
+      done: Boolean(timeline.shipped) || ["shipped", "partialShipped", "delivered", "partialDelivered"].includes(state),
+    },
+    {
+      key: "delivered",
+      en: "Delivered",
+      ar: "تم التوصيل",
+      at: timeline.delivered,
+      done: Boolean(timeline.delivered) || ["delivered", "partialDelivered"].includes(state),
+    },
+  ]
+  const currentStep = STEPS.findIndex((s) => !s.done)
+
+  const STATUS_COPY: Record<string, { title: { en: string; ar: string }; hint: { en: string; ar: string } }> = {
+    processing: {
+      title: { en: "We're preparing your order", ar: "نجهّز طلبك الآن" },
+      hint: {
+        en: "Our team is picking and packing your items. This page updates as soon as your order ships.",
+        ar: "فريقنا يجهّز منتجاتك الآن. تتحدّث هذه الصفحة تلقائياً بمجرد شحن طلبك.",
+      },
+    },
+    packed: {
+      title: { en: "Your order is packed", ar: "تم تجهيز طلبك" },
+      hint: {
+        en: "It is waiting for the courier and will be on its way shortly.",
+        ar: "طلبك جاهز وبانتظار مندوب التوصيل، وسينطلق قريباً.",
+      },
+    },
+    shipped: {
+      title: { en: "Your order is on the way", ar: "طلبك في الطريق" },
+      hint: {
+        en: "The courier has your parcel and is heading to your delivery address.",
+        ar: "المندوب استلم الشحنة وهو في طريقه إلى عنوان التوصيل.",
+      },
+    },
+    partialShipped: {
+      title: { en: "Part of your order has shipped", ar: "تم شحن جزء من طلبك" },
+      hint: {
+        en: "Some items are on the way; the rest follows in a separate shipment.",
+        ar: "بعض المنتجات في الطريق، والباقي يُشحن في شحنة منفصلة.",
+      },
+    },
+    delivered: {
+      title: { en: "Delivered", ar: "تم التوصيل" },
+      hint: {
+        en: "Your order has arrived. You can rate the items below — only delivered orders can be rated.",
+        ar: "وصل طلبك. يمكنك تقييم المنتجات أدناه — التقييم متاح للطلبات المُسلَّمة فقط.",
+      },
+    },
+    partialDelivered: {
+      title: { en: "Partially delivered", ar: "تم توصيل جزء من طلبك" },
+      hint: {
+        en: "Some items have arrived; the rest of your order is still on the way.",
+        ar: "وصلت بعض المنتجات، وباقي الطلب لا يزال في الطريق.",
+      },
+    },
+    canceled: {
+      title: { en: "This order was canceled", ar: "تم إلغاء هذا الطلب" },
+      hint: {
+        en: "No payment will be collected for a canceled order. If you were charged, contact us with this order number.",
+        ar: "لن يُحصَّل أي مبلغ عن طلب ملغى. إذا خُصم مبلغ، تواصل معنا مع رقم الطلب.",
+      },
+    },
+  }
+  const statusCopy = STATUS_COPY[state] ?? STATUS_COPY.processing
+
+  /* Payment, in shopper language: COD is "pay on delivery", not "authorized — not captured". */
+  const paymentRow = (order.payment_collections ?? [])[0]
+  const providerId = paymentRow?.payments?.[0]?.provider_id ?? null
+  const isCod = providerId === "pp_system_default"
+  const payAmount = paymentRow?.amount ?? order.total ?? 0
+  const payTitle =
+    payState === "paid"
+      ? ar
+        ? "مدفوع"
+        : "Paid"
+      : payState === "void"
+        ? ar
+          ? "الدفع ملغى"
+          : "Payment voided"
+        : isCod
+          ? ar
+            ? "الدفع عند الاستلام"
+            : "Cash on delivery"
+          : payLabel
+  const payNote =
+    payState === "paid"
+      ? ar
+        ? `تم تحصيل ${fmt(payAmount)} بالكامل`
+        : `${fmt(payAmount)} paid in full`
+      : payState === "void"
+        ? ar
+          ? "لم يُحصَّل أي مبلغ"
+          : "No amount was captured"
+        : isCod
+          ? ar
+            ? `ادفع ${fmt(payAmount)} للمندوب عند وصول الطلب`
+            : `Pay ${fmt(payAmount)} to the courier when your order arrives`
+          : ar
+            ? `مُصرّح بمبلغ ${fmt(payAmount)}`
+            : `Authorized ${fmt(payAmount)}`
+
+  const updatedStamp = stamp(order.updated_at ?? null)
+  const showUpdated = Boolean(order.updated_at && order.created_at && order.updated_at !== order.created_at)
+
   const address = order.shipping_address
   const shipLabel =
     order.shipping_methods?.[0]?.name ?? (locale === "ar" ? "توصيل قياسي" : "Standard delivery")
+
 
   /* Line items carry the title snapshot from when they were written, which is the source language.
      In Arabic the catalogue's current-language title is overlaid for display only. */
@@ -139,20 +277,111 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="ds-order-tick" aria-hidden="true">
           ✓
         </div>
-        <h1>{locale === "ar" ? "شكراً لك." : "Thank you."}</h1>
+        <h1>{fresh ? (ar ? "شكراً لك." : "Thank you.") : ar ? "تفاصيل الطلب" : "Order details"}</h1>
         <p className="ds-order-lead">
-          {locale === "ar" ? (
+          {ar ? (
             <>
-              تم تسجيل الطلب <b>#{order.display_id ?? order.id}</b>
-              {placed ? ` بتاريخ ${placed}` : ""}. المخزون محجوز الآن في موقع التنفيذ حتى يشحنه المستودع.
+              {fresh ? "" : "الطلب "}
+              {fresh ? (
+                <>
+                  تم تسجيل الطلب <b>#{order.display_id ?? order.id}</b>
+                  {placed ? ` بتاريخ ${placed}` : ""}. المخزون محجوز الآن في موقع التنفيذ حتى يشحنه المستودع.
+                </>
+              ) : (
+                <>
+                  <b>#{order.display_id ?? order.id}</b>
+                  {placed ? ` بتاريخ ${placed}` : ""}. كل تفاصيل حالته أدناه.
+                </>
+              )}
             </>
-          ) : (
+          ) : fresh ? (
             <>
               Order <b>#{order.display_id ?? order.id}</b> was placed{placed ? ` on ${placed}` : ""}. Stock is
               reserved at the fulfilling location until the warehouse ships it.
             </>
+          ) : (
+            <>
+              Order <b>#{order.display_id ?? order.id}</b>
+              {placed ? `, placed on ${placed}` : ""}. Everything about its status is below.
+            </>
           )}
         </p>
+
+        {/* ---- status panel: where is my order ---- */}
+        <section className="ds-status" aria-label={ar ? "حالة الطلب" : "Order status"}>
+          <div className="ds-status-head">
+            <div>
+              <span className="ds-meta-label">{ar ? "حالة الطلب" : "Order status"}</span>
+              <h2>{ar ? statusCopy.title.ar : statusCopy.title.en}</h2>
+              <p>{ar ? statusCopy.hint.ar : statusCopy.hint.en}</p>
+            </div>
+            <span className={`ds-badge ${deliveryBadge(state)}`}>{deliveryLabel(state, ar)}</span>
+          </div>
+
+          {state !== "canceled" && (
+            <ol className="ds-steps" aria-label={ar ? "مراحل الطلب" : "Order progress"}>
+              {STEPS.map((s, idx) => {
+                const cls = s.done ? "ds-step-done" : idx === currentStep ? "ds-step-current" : "ds-step-todo"
+                const sub = s.done
+                  ? s.at
+                    ? stamp(s.at)
+                    : ar
+                      ? "تم"
+                      : "Done"
+                  : idx === currentStep
+                    ? ar
+                      ? "قيد التنفيذ"
+                      : "In progress"
+                    : ar
+                      ? "لاحقاً"
+                      : "Upcoming"
+                return (
+                  <li key={s.key} className={`ds-step ${cls}`}>
+                    <span className="ds-step-dot" aria-hidden="true">
+                      {s.done ? "✓" : idx + 1}
+                    </span>
+                    <span className="ds-step-body">
+                      <b>{ar ? s.ar : s.en}</b>
+                      <small>{sub}</small>
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+
+          <div className="ds-status-facts">
+            <div>
+              <span className="ds-meta-label">{ar ? "الدفع" : "Payment"}</span>
+              <b>{payTitle}</b>
+              <small>{payNote}</small>
+            </div>
+            <div>
+              <span className="ds-meta-label">{ar ? "التوصيل" : "Delivery"}</span>
+              <b>{shipLabel}</b>
+              <small>
+                {state === "delivered" && timeline.delivered
+                  ? `${ar ? "وصل" : "Delivered"} ${stamp(timeline.delivered)}`
+                  : eta
+                    ? `${ar ? "المدة المتوقعة" : "Estimated"} ${eta}`
+                    : ar
+                      ? "يُحدَّث عند الشحن"
+                      : "Updates when it ships"}
+              </small>
+            </div>
+            <div>
+              <span className="ds-meta-label">{ar ? "تاريخ الطلب" : "Placed"}</span>
+              <b>{placed ?? "—"}</b>
+              <small>
+                {showUpdated && updatedStamp
+                  ? `${ar ? "آخر تحديث" : "Last update"} ${updatedStamp}`
+                  : ar
+                    ? "لا تحديثات منذ الطلب"
+                    : "No updates since placing"}
+              </small>
+            </div>
+          </div>
+        </section>
 
         <ul className="ds-order-lines">
           {(order.items ?? []).map((item) => {
@@ -224,40 +453,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
-        {(timeline.shipped || timeline.delivered) && (
-          <ol className="ds-timeline">
-            <li className="ds-done">
-              <span className="ds-tl-dot" aria-hidden="true" />
-              <b>{locale === "ar" ? "تم الطلب" : "Ordered"}</b>
-              <small>{stamp(order.created_at ?? null)}</small>
-            </li>
-            {timeline.packed && (
-              <li className="ds-done">
-                <span className="ds-tl-dot" aria-hidden="true" />
-                <b>{locale === "ar" ? "تم التجهيز" : "Packed"}</b>
-                <small>{stamp(timeline.packed)}</small>
-              </li>
-            )}
-            {timeline.shipped && (
-              <li className="ds-done">
-                <span className="ds-tl-dot" aria-hidden="true" />
-                <b>{locale === "ar" ? "تم الشحن" : "Shipped"}</b>
-                <small>{stamp(timeline.shipped)}</small>
-              </li>
-            )}
-            {timeline.delivered && (
-              <li className="ds-done">
-                <span className="ds-tl-dot" aria-hidden="true" />
-                <b>{locale === "ar" ? "تم التوصيل" : "Delivered"}</b>
-                <small>{stamp(timeline.delivered)}</small>
-              </li>
-            )}
-          </ol>
-        )}
-
         <div className="ds-order-meta">
           <div>
-            <span className="ds-meta-label">{locale === "ar" ? "التوصيل إلى" : "Delivering to"}</span>
+            <span className="ds-meta-label">{ar ? "التوصيل إلى" : "Delivering to"}</span>
             <p>
               {[address?.first_name, address?.last_name].filter(Boolean).join(" ") || "—"}
               <br />
@@ -267,27 +465,15 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
           <div>
-            <span className="ds-meta-label">{locale === "ar" ? "الحالة" : "Status"}</span>
+            <span className="ds-meta-label">{ar ? "التواصل" : "Contact"}</span>
             <p>
-              <span className={`ds-badge ${deliveryBadge(state)}`}>{deliveryLabel(state, locale === "ar")}</span>
-            </p>
-            <p className="ds-muted">{order.email ?? ""}</p>
-          </div>
-          <div>
-            <span className="ds-meta-label">{locale === "ar" ? "الدفع" : "Payment"}</span>
-            <p>
-              <b>{payLabel}</b>
+              {order.email ?? "—"}
               <br />
               <span className="ds-muted">
-                {providerLabel((order.payment_collections ?? [])[0]?.payments?.[0]?.provider_id, locale === "ar")}
+                {ar
+                  ? "أي تحديث على الطلب يصلك على هذا البريد"
+                  : "Order updates are sent to this address"}
               </span>
-            </p>
-            <p className="ds-muted">
-              {paymentState(order) === "paid"
-                ? locale === "ar"
-                  ? "المبلغ مسدد بالكامل"
-                  : "Paid in full"
-                : `${locale === "ar" ? "مُصرّح بمبلغ" : "Authorized"} ${fmt((order.payment_collections ?? [])[0]?.amount ?? order.total)}`}
             </p>
           </div>
         </div>

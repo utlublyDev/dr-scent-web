@@ -3673,6 +3673,208 @@ body > footer li a:hover {
 }
 
 
+/* order status panel on the order page: headline + 4-step tracker + payment / delivery / placed.
+   The global `border-color: transparent !important` rule hides every border, so rings are drawn
+   with inset box-shadows and dividers with background-shadows. */
+.ds-status {
+  margin-block-start: 22px;
+  padding: 20px;
+  border-radius: var(--r-card);
+  background: var(--surface2);
+  display: grid;
+  gap: 18px;
+}
+
+.ds-status-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ds-status-head h2 {
+  font-size: 20px;
+  font-weight: 800;
+  margin-block: 2px 4px;
+}
+
+.ds-status-head p {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  max-width: 520px;
+}
+
+.ds-status-head .ds-badge {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+/* horizontal stepper: Ordered → Packed → Shipped → Delivered */
+.ds-steps {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ds-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding-inline: 6px;
+}
+
+/* connector from the previous step's dot to this dot */
+.ds-step::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-start: -50%;
+  inline-size: 100%;
+  block-size: 2px;
+  background: var(--border);
+  z-index: 0;
+}
+
+.ds-step:first-child::before {
+  display: none;
+}
+
+.ds-step-done::before {
+  background: var(--success);
+}
+
+.ds-step-current::before {
+  background: var(--gold);
+}
+
+.ds-step-dot {
+  position: relative;
+  z-index: 1;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 2px var(--border);
+}
+
+.ds-step-done .ds-step-dot {
+  background: var(--success);
+  color: #fff;
+  box-shadow: none;
+}
+
+.ds-step-current .ds-step-dot {
+  background: var(--surface);
+  color: var(--gold-ink);
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 5px var(--gold-dim);
+}
+
+.ds-step-body {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+
+.ds-step-body b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ds-step-todo .ds-step-body b {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ds-step-body small {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.ds-step-current .ds-step-body small {
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+
+/* payment · delivery · placed */
+.ds-status-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-block-start: 16px;
+  box-shadow: 0 -1px 0 var(--border);
+}
+
+.ds-status-facts > div {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+
+.ds-status-facts .ds-meta-label {
+  margin-block-end: 2px;
+}
+
+.ds-status-facts b {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.ds-status-facts small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .ds-status {
+    padding: 16px;
+  }
+
+  /* vertical tracker on narrow screens: dot column + label column */
+  .ds-steps {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .ds-step {
+    grid-template-columns: 30px 1fr;
+    justify-items: start;
+    text-align: start;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 0;
+    padding-inline: 0;
+  }
+
+  .ds-step::before {
+    inset-block-start: -14px;
+    inset-inline-start: 15px;
+    inline-size: 2px;
+    block-size: 14px;
+  }
+
+  .ds-step-body {
+    justify-items: start;
+  }
+
+  .ds-status-facts {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
 /* --------------------------------- invoice ---------------------------------
    A4-ish document rendered from the order record. The toolbar and the site chrome are hidden in
    print, so "Save as PDF" from the browser produces the file itself.
