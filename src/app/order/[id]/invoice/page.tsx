@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
+import { getCustomer } from "@/lib/auth"
 import { getOrderForViewer } from "@/lib/orders"
 import { getLocale } from "@/lib/i18n"
 import { PrintButton } from "@/components/PrintButton"
@@ -29,7 +30,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const locale = await getLocale()
   const ar = locale === "ar"
 
-  // Same ownership gate as the order page — an invoice is not readable just because its id is known.
+  // Account-only, exactly like the order page: a guest is sent to sign in first.
+  const customer = await getCustomer()
+  if (!customer) redirect(`/account/login?next=${encodeURIComponent(`/order/${id}/invoice`)}`)
+
   const order = await getOrderForViewer<InvoiceOrder>(
     id,
     "*payment_collections,*payment_collections.payments,*shipping_methods,*items"

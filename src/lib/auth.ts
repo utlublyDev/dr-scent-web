@@ -75,10 +75,15 @@ async function setToken(token: string) {
   })
 }
 
+/** Only same-origin paths are valid post-auth targets (`//evil.com` or absolute URLs are refused). */
+function safeNext(next: string): string {
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/account"
+}
+
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase()
   const password = String(formData.get("password") ?? "")
-  const next = String(formData.get("next") ?? "/account")
+  const next = safeNext(String(formData.get("next") ?? "/account"))
 
   if (!email || !password) redirect(`/account/login?error=missing&next=${encodeURIComponent(next)}`)
 
@@ -100,7 +105,7 @@ export async function signUp(formData: FormData) {
   const password = String(formData.get("password") ?? "")
   const first = String(formData.get("first_name") ?? "").trim()
   const last = String(formData.get("last_name") ?? "").trim()
-  const next = String(formData.get("next") ?? "/account")
+  const next = safeNext(String(formData.get("next") ?? "/account"))
 
   if (!email || password.length < 8) redirect(`/account/register?error=weak&next=${encodeURIComponent(next)}`)
 

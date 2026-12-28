@@ -145,49 +145,44 @@ export async function getMyOrders(): Promise<{ orders: OrderSummary[]; signedIn:
 }
 
 /**
- * One order, only for someone entitled to it.
- *  · signed in — must be the account's order (customer_id match; a guest order on the same email
- *                is also theirs), otherwise null
- *  · guest     — the id must be on this device's list, otherwise null
- * The page turns null into a 404, so an id alone is no longer enough to read an order.
+ * One order, only for the signed-in owner.
+ *  · signed in — must be the account's order (customer_id match; a guest order carrying the
+ *                signed-in email is also theirs), otherwise null
+ *  · guest     — always null: an order id alone opens nothing; the page sends the visitor to
+ *                sign in and come back
+ * The device cookie list is consulted only to find a same-device guest order for a signed-in
+ * shopper whose email matches — it never grants a guest access.
  */
 export async function getOrderForViewer<T = unknown>(id: string, fields: string): Promise<T | null> {
   const customer = await getCustomer()
   const token = await getToken()
+  if (!customer || !token) return null
 
-  if (customer && token) {
-    try {
-      const res = await fetch(`${BACKEND}/store/orders/${id}?fields=${fields}`, {
-        headers: { "x-publishable-api-key": KEY, authorization: `Bearer ${token}` },
-        cache: "no-store",
-      })
-      if (res.ok) {
-        const data = (await res.json()) as { order?: RawOrder }
-        const order = data.order
-        if (!order) return null
-        const mine =
-          order.customer_id === customer.id ||
-          (!order.customer_id && (order.email ?? "").toLowerCase() === (customer.email ?? "").toLowerCase())
-        return mine ? (order as T) : null
-      }
-    } catch {
-      /* fall through to the device list — a token can be stale while the cookie is still valid */
+  const email = (customer.email ?? "").toLowerCase()
+  const owns = (order: RawOrder) =>
+    order.customer_id === customer.id || (!order.customer_id && (order.email ?? "").toLowerCase() === email)
+
+  try {
+    const res = await fetch(`${BACKEND}/store/orders/${id}?fields=${fields}`, {
+      headers: { "x-publishable-api-key": KEY, authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+    if (res.ok) {
+      const data = (await res.json()) as { order?: RawOrder }
+      const order = data.order
+      if (!order) return null
+      return owns(order) ? (order as T) : null
     }
+  } catch {
+    /* fall through to the device list — a token can be stale while the cookie is still valid */
   }
 
+  // A guest order placed on this device: Medusa scopes /store/orders to the token's actor, so
+  // the owner's token returns 404 for an order that has no customer_id yet. Read it by id and
+  // accept it only when it carries the signed-in email.
   const ids = await getStoredOrderIds()
   if (!ids.includes(id)) return null
   const order = await fetchOrder(id)
-  if (!order) return null
-  /* A guest may read anything this device placed. A signed-in shopper may only read a device order
-     that is theirs: either it is on their account, or it is a guest order carrying their email.
-     So a shared browser cannot be used to read someone else's order just because they forgot to
-     sign out. */
-  if (customer) {
-    const onAccount = order.customer_id === customer.id
-    const theirGuestOrder =
-      !order.customer_id && (order.email ?? "").toLowerCase() === (customer.email ?? "").toLowerCase()
-    if (!onAccount && !theirGuestOrder) return null
-  }
+  if (!order || !owns(order)) return null
   return order as T
 }

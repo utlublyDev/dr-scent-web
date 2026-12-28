@@ -22,15 +22,20 @@ export default async function LoginPage({
   if (customer) redirect("/account")
 
   const message = error ? (ERRORS[error] ?? null) : null
+  const forOrder = (next ?? "").startsWith("/order")
 
   return (
     <div className="ds-wrap ds-auth-page">
       <div className="ds-auth-card" data-reveal-single="">
         <h1>{ar ? "تسجيل الدخول" : "Sign in"}</h1>
         <p className="ds-muted">
-          {ar
-            ? "طلباتك، نقاط الولاء والأجهزة المقترنة في مكان واحد."
-            : "Your orders, loyalty points and paired devices in one place."}
+          {forOrder
+            ? ar
+              ? "سجّل الدخول لعرض طلبك — استخدم البريد الذي أدخلته عند الشراء."
+              : "Sign in to view your order — use the email you entered at checkout."
+            : ar
+              ? "طلباتك، نقاط الولاء والأجهزة المقترنة في مكان واحد."
+              : "Your orders, loyalty points and paired devices in one place."}
         </p>
 
         {message && (

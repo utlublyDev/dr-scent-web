@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
+import { getCustomer } from "@/lib/auth"
 import { getOrderForViewer } from "@/lib/orders"
 import { getLocale, translator } from "@/lib/i18n"
 import { titlesForHandles } from "@/lib/catalog"
@@ -60,10 +61,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const locale = await getLocale()
   const t = translator(locale)
 
-  /* Owned, not merely addressed: a signed-in shopper may only open an order that belongs to their
-     account (or a guest order on their email), and a guest may only open an order this device
-     placed. `getOrderForViewer` enforces that and hands back null for anything else, which the page
-     turns into a 404 — an order id on its own no longer opens anything. */
+  /* Account-only: an order is never shown to a visitor who is not signed in. Guests are sent to
+     sign in (and brought back here); the order is then readable only when it belongs to that
+     account — customer_id match, or a guest order carrying the signed-in email. `getOrderForViewer`
+     returns null for guests and for anyone else's order, which the page turns into a 404. */
+  const customer = await getCustomer()
+  if (!customer) redirect(`/account/login?next=${encodeURIComponent(`/order/${id}`)}`)
+
   const order = await getOrderForViewer<Order>(
     id,
     "*fulfillments,*payment_collections,*payment_collections.payments,*shipping_methods,*items"
