@@ -136,7 +136,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/device", label: t("nav.device") },
     { href: "/subscribe", label: t("nav.subscribe") },
     { href: "/loyalty", label: t("nav.loyalty") },
-    { href: "/orders", label: t("nav.orders") },
+    // Orders are account-only: the entry is shown to signed-in shoppers only.
+    ...(customer ? [{ href: "/orders", label: t("nav.orders") }] : []),
   ]
 
   const tabs = [
@@ -300,9 +301,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <li>
                     <Link href={customer ? "/account" : "/account/login"}>{t("nav.account")}</Link>
                   </li>
-                  <li>
-                    <Link href="/orders">{t("nav.orders")}</Link>
-                  </li>
+                  {customer && (
+                    <li>
+                      <Link href="/orders">{t("nav.orders")}</Link>
+                    </li>
+                  )}
                   <li>
                     <Link href="/wishlist">{t("nav.wishlist")}</Link>
                   </li>
