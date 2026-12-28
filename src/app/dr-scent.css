@@ -3412,31 +3412,14 @@ body > footer li a:hover {
   min-height: 40px;
 }
 
-.ds-claim {
-  margin-block-start: 34px;
-  padding: 22px;
-  border: 1px dashed var(--border);
-  border-radius: var(--r-card);
-  background: var(--surface2);
-}
-
-.ds-claim h2 {
-  font-size: 20px;
-  font-weight: 800;
-  margin-block: 4px 6px;
-}
-
-.ds-claim-form {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
+/* /orders is account-only: guests get a sign-in gate here (the old guest device history and
+   "claim an order by id" form were removed — they showed order rows to visitors who were not
+   signed in). */
+.ds-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
-  align-items: end;
-  margin-block-start: 14px;
-}
-
-.ds-claim-form .ds-btn {
-  height: 46px;
-  padding: 0 20px;
+  justify-content: center;
 }
 
 @media (max-width: 720px) {
@@ -3463,10 +3446,6 @@ body > footer li a:hover {
   .ds-order-row-btn {
     grid-area: btn;
     justify-self: end;
-  }
-
-  .ds-claim-form {
-    grid-template-columns: 1fr;
   }
 }
 

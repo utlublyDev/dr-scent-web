@@ -6,18 +6,22 @@ import { BACKEND, medusa } from "./medusa"
 import { getCustomer, getToken } from "./auth"
 
 /**
- * Order history, for two kinds of shopper.
+ * Order history — account-only.
  *
  * Signed in  → the account's own orders, read from `GET /store/orders` with the customer's token.
  *              That endpoint is scoped to the token's actor, so it cannot return anyone else's
- *              order. A guest order placed on this device *with the same email* is folded in, since
- *              it is still this shopper's order and Medusa leaves guest orders without a customer.
+ *              order. A guest order placed with the *same email* is folded in, since it is still
+ *              this shopper's order and Medusa leaves guest orders without a customer.
  *
- * Guest      → only the orders this device placed, remembered in a cookie of ids. Nothing is
- *              cached locally: every row is re-read from the backend.
+ * Guest      → no list at all: /orders asks them to sign in. (Previously the page listed the
+ *              orders this device had placed from a cookie of ids. That meant a visitor who was
+ *              not signed in saw order rows — and the rows were read with the publishable key
+ *              alone, so the order id was the only thing guarding them. Removed.)
  *
- * The device cookie is never trusted to decide ownership for a signed-in shopper — it is filtered
- * against their email — and the order page re-checks ownership before rendering anything.
+ * The device cookie (`drscent_orders`) now only serves the post-checkout confirmation view
+ * (`/order/:id?placed=1`), so the shopper who just paid can see their confirmation on this
+ * device without an account; the /orders list and the order detail page never trust it for a
+ * signed-in shopper (a guest order must carry their email).
  */
 const ORDERS_COOKIE = "drscent_orders"
 const MAX = 20
@@ -116,22 +120,14 @@ async function getAccountOrders(token: string): Promise<RawOrder[]> {
   }
 }
 
-/** Orders this device placed (guest history). */
-export async function getDeviceOrders(): Promise<OrderSummary[]> {
-  const ids = await getStoredOrderIds()
-  if (!ids.length) return []
-  const orders = await Promise.all(ids.map(fetchOrder))
-  return orders.filter((o): o is RawOrder => Boolean(o)).map(toSummary)
-}
-
 /**
  * What the orders page renders.
- *  · signed in — the account's orders, plus any guest order on this device carrying the same email
- *  · guest     — this device's orders only
+ *  · signed in — the account's orders, plus any guest order carrying the same email
+ *  · guest     — nothing: the page asks them to sign in (account-only, Phase 17)
  */
 export async function getMyOrders(): Promise<{ orders: OrderSummary[]; signedIn: boolean }> {
   const customer = await getCustomer()
-  if (!customer) return { orders: await getDeviceOrders(), signedIn: false }
+  if (!customer) return { orders: [], signedIn: false }
 
   const token = await getToken()
   const account = token ? await getAccountOrders(token) : []
@@ -194,30 +190,4 @@ export async function getOrderForViewer<T = unknown>(id: string, fields: string)
     if (!onAccount && !theirGuestOrder) return null
   }
   return order as T
-}
-
-export type ClaimResult = { ok: boolean; error?: "notfound" | "email" | "invalid" }
-
-/**
- * Import an order placed on another device/session: the id must exist AND the email supplied must
- * match the one on the order.
- */
-export async function claimOrder(formData: FormData): Promise<void> {
-  const id = String(formData.get("order_id") ?? "").trim()
-  const email = String(formData.get("email") ?? "").trim().toLowerCase()
-  if (!id || !email) {
-    revalidatePath("/orders")
-    return
-  }
-  const order = await fetchOrder(id)
-  if (!order) {
-    revalidatePath("/orders")
-    return
-  }
-  if ((order.email ?? "").toLowerCase() !== email) {
-    revalidatePath("/orders")
-    return
-  }
-  await rememberOrder(order.id)
-  revalidatePath("/orders")
 }

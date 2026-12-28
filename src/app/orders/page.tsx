@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { getLocale, translator } from "@/lib/i18n"
-import { claimOrder, getMyOrders } from "@/lib/orders"
+import { getMyOrders } from "@/lib/orders"
 import { deliveryBadge, deliveryKey, deliveryLabel } from "@/lib/order-state"
 
 export const instant = false
@@ -67,8 +67,8 @@ export default async function OrdersPage() {
                   ? "لا طلبات على حسابك بعد"
                   : "No orders on your account yet"
                 : ar
-                  ? "لا طلبات على هذا الجهاز بعد"
-                  : "No orders on this device yet"}
+                  ? "سجّل الدخول لعرض طلباتك"
+                  : "Sign in to view your orders"}
           </p>
         </div>
         <Link className="ds-link-btn" href="/shop">
@@ -77,24 +77,42 @@ export default async function OrdersPage() {
       </div>
 
       {orders.length === 0 ? (
-        <div className="ds-empty ds-empty-wide ds-cart-empty" data-reveal-single="">
-          <div className="ds-big" aria-hidden="true">
-            ⌾
+        !signedIn ? (
+          <div className="ds-empty ds-empty-wide ds-cart-empty" data-reveal-single="">
+            <div className="ds-big" aria-hidden="true">
+              ⌾
+            </div>
+            <h4>{ar ? "سجّل الدخول لعرض طلباتك" : "Sign in to see your orders"}</h4>
+            <p>
+              {ar
+                ? "الطلبات مرتبطة بحسابك — سجّل الدخول لتشاهدها من أي جهاز. أي طلب أكملته كضيف بنفس البريد الإلكتروني يُضاف إلى حسابك تلقائياً."
+                : "Orders belong to your account — sign in to see them on any device. A guest order you placed with the same email is added to your account automatically."}
+            </p>
+            <div className="ds-empty-actions">
+              <Link className="ds-btn ds-btn-gold" href="/account/login?next=%2Forders">
+                {ar ? "تسجيل الدخول" : "Sign in"}
+              </Link>
+              <Link className="ds-btn ds-btn-ghost" href="/account/register?next=%2Forders">
+                {ar ? "إنشاء حساب" : "Create an account"}
+              </Link>
+            </div>
           </div>
-          <h4>{ar ? "لا طلبات بعد" : "No orders yet"}</h4>
-          <p>
-            {signedIn
-              ? ar
+        ) : (
+          <div className="ds-empty ds-empty-wide ds-cart-empty" data-reveal-single="">
+            <div className="ds-big" aria-hidden="true">
+              ⌾
+            </div>
+            <h4>{ar ? "لا طلبات بعد" : "No orders yet"}</h4>
+            <p>
+              {ar
                 ? "الطلبات المرتبطة بحسابك تظهر هنا — من أي جهاز. لا تُعرض طلبات الآخرين على هذا الجهاز."
-                : "Orders that belong to your account appear here, on any device. Guest orders placed on this device are not shown to your account unless they carry your email."
-              : ar
-                ? "بعد إتمام أي طلب سيظهر هنا مع حالته وإجماليه. الطلبات من جهاز آخر يمكن إضافتها بالرقم أدناه."
-                : "Once you complete a checkout it will appear here with its status and total. Orders placed on another device can be added by id below."}
-          </p>
-          <Link className="ds-btn ds-btn-gold" href="/shop">
-            {t("drawer.browse")}
-          </Link>
-        </div>
+                : "Orders that belong to your account appear here, on any device. Guest orders placed with your email are added automatically."}
+            </p>
+            <Link className="ds-btn ds-btn-gold" href="/shop">
+              {t("drawer.browse")}
+            </Link>
+          </div>
+        )
       ) : (
         <ul className="ds-order-list" data-reveal-group="">
           {orders.map((o) => (
@@ -129,30 +147,6 @@ export default async function OrdersPage() {
             </li>
           ))}
         </ul>
-      )}
-
-      {!signedIn && (
-      <section className="ds-claim" aria-labelledby="claim-head">
-        <h2 id="claim-head">{ar ? "أضف طلباً إلى هذه القائمة" : "Add an order to this list"}</h2>
-        <p className="ds-muted">
-          {ar
-            ? "الصق رقم الطلب (من رابط التأكيد) والبريد المستخدم في الشراء."
-            : "Paste the order id from your confirmation link, plus the email used at checkout."}
-        </p>
-        <form action={claimOrder} className="ds-claim-form">
-          <label className="ds-field">
-            <span>{ar ? "رقم الطلب" : "Order id"}</span>
-            <input className="ds-input" name="order_id" placeholder="order_01…" required />
-          </label>
-          <label className="ds-field">
-            <span>{t("cart.email")}</span>
-            <input className="ds-input" name="email" type="email" placeholder="you@example.com" required />
-          </label>
-          <button className="ds-btn ds-btn-gold" type="submit">
-            {ar ? "إضافة الطلب" : "Add order"}
-          </button>
-        </form>
-      </section>
       )}
     </div>
   )
